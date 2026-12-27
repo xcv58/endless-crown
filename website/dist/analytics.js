@@ -3,6 +3,10 @@
   const canonical = document.querySelector('link[rel="canonical"]')?.href;
   if (location.origin !== 'https://crown.jenny.media' || canonical !== location.origin + location.pathname) return;
 
+  // The SDK reads document.referrer separately from the URL in beforeSend.
+  // Skip the visit if the referring page supplied a query or fragment.
+  if (/[?#]/.test(document.referrer)) return;
+
   window.addEventListener('load', () => {
     window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
     let recorded = false;

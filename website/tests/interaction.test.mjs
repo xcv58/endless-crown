@@ -153,10 +153,11 @@ test('failed playback permits retry and media errors explain the fallback', asyn
 test('website analytics is limited to a single canonical page view per public document', async () => {
   const read = file => readFileSync(new URL('../dist/' + file, import.meta.url), 'utf8');
   const origin = 'https://crown.jenny.media';
-  function load(host, pathname, href) {
+  function load(host, pathname, href, referrer = '') {
     const window = events();
     const scripts = [];
     const document = {
+      referrer,
       querySelector: () => href && { href },
       createElement: () => ({}),
       head: { appendChild: element => scripts.push(element) },
@@ -168,6 +169,7 @@ test('website analytics is limited to a single canonical page view per public do
     const html = read(path.slice(1) + 'index.html');
     assert.ok(html.includes('name="referrer" content="strict-origin"'));
     assert.equal(html.split('src="/analytics.js"').length, 2);
+    assert.ok(html.includes('<script async src="/analytics.js"></script>'), 'Analytics must not block the menu or demo');
     const { window, scripts } = load(origin, path, origin + path);
     assert.equal(scripts.length, 0);
     await window.emit('load');
@@ -178,10 +180,20 @@ test('website analytics is limited to a single canonical page view per public do
     assert.equal(filter({ type: 'pageview', url: origin + path + '?test=a#demo' }).url, origin + path);
     assert.equal(filter({ type: 'pageview' }), null);
   }
-  for (const args of [['https://preview.vercel.app', '/', origin + '/'], [origin, '/', null], [origin, '/missing', origin + '/']]) {
+  const referral = load(origin, '/', origin + '/', 'https://jenny.media/en/apps/');
+  await referral.window.emit('load');
+  assert.equal(referral.scripts.length, 1);
+  for (const args of [
+    ['https://preview.vercel.app', '/', origin + '/'],
+    [origin, '/', null],
+    [origin, '/missing', origin + '/'],
+    [origin, '/', origin + '/', 'https://example.org/search?q=private'],
+    [origin, '/privacy/', origin + '/privacy/', 'https://example.org/list#private'],
+  ]) {
     const { window, scripts } = load(...args);
     await window.emit('load');
     assert.equal(scripts.length, 0);
+    assert.equal(window.vaq, undefined);
   }
   assert.doesNotMatch(read('404.html'), /analytics\.js/);
   assert.match(read('privacy/index.html'), /Vercel Web Analytics/);
