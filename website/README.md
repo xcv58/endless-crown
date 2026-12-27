@@ -6,7 +6,7 @@ The public marketing website for Endless Crown, intended for `https://crown.jenn
 
 From this directory run `python3 -m http.server 4173 --bind 127.0.0.1 --directory dist`, then open `http://127.0.0.1:4173/`.
 
-This is a static website with no dependencies, build step, analytics, or forms. `dist/` contains the authored public files and must be tracked, not treated as generated output. Serve `dist/` as the document root. Small scripts provide appearance preferences and the video play overlay; pages and native video controls still work without JavaScript.
+This is a static website with no package dependencies, build step, or forms. `dist/` contains the authored public files and must be tracked, not treated as generated output. Serve `dist/` as the document root. Small scripts provide appearance preferences and the video play overlay; pages and native video controls still work without JavaScript.
 
 ## Content and assets
 
@@ -18,7 +18,7 @@ This is a static website with no dependencies, build step, analytics, or forms. 
 - Appearance follows the system by default. The sun/moon button switches directly between Light and Dark and stores only an explicit manual preference in `endless-crown-appearance`; the footer’s “Use system appearance” button clears it. All pages share this setting, respond to system and cross-tab changes, and remain usable when storage is blocked.
 - The App Store badge is Apple’s unmodified preferred black SVG from https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg. It is displayed at 60 px high with at least 15 px of clear space, and is not recolored or animated in either theme.
 - Haptic categories match `HapticPattern.swift`.
-- Privacy wording mirrors the repository's `PrivacyPolicy.md`.
+- The Watch app privacy wording follows `PrivacyPolicy.md`. The website has its own disclosure. Only the homepage and privacy page on the canonical production origin load Vercel Web Analytics after window load. Each document reports at most one canonical page view. Previews, localhost and 404s send none. Visits with a query or fragment in the incoming referrer are skipped because the SDK reads it separately. Check the production Analytics tab after deployment.
 - The hero shows US$0.99 as a one-time purchase, verified against the U.S. App Store listing on September 10, 2026, with a note that local prices vary by country or region. Recheck this amount when app pricing changes.
 - The theme toggle occupies the physical top-right header position on every page, including enlarged text. The desktop row stays vertically centered; at 700 px and below, or whenever the complete navigation cannot fit, a disclosure menu retains all existing links. Native links remain visible when its script is unavailable. Escape returns focus to Menu; outside clicks close it, and layout changes retain a useful visible focus target. The App Store badge remains in the hero.
 - Canonical URLs and the sitemap use the requested custom domain.
@@ -28,6 +28,8 @@ Design references: Jenny Media's apps directory, FrameWink, and Heart Rate Insig
 ## Verification
 
 Run `node --test tests/interaction.test.mjs` for appearance persistence, system changes, blocked storage, and video playback success/failure behavior. These are script-level checks, not browser visual QA.
+
+With a local Playwright installation, run `node tests/analytics-browser.mjs` from this directory. Set `PLAYWRIGHT_PATH` to the module path if needed. Chromium and WebKit check the menu, theme toggle and demo overlay while each analytics request is stalled. All requests stay local.
 
 ## Publishing
 
