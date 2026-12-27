@@ -33,7 +33,22 @@ async function check(browser, path, stalled) {
     assert.equal(await page.locator('.header-menu').getAttribute('aria-expanded'), 'true');
     await page.locator('[data-appearance]').click();
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
-    if (path === '/') await page.locator('#demo-play').waitFor();
+    if (path === '/') {
+      await page.locator('#demo-play').waitFor();
+      // The header keeps its menu open while focus stays inside it.
+      if (await page.locator('.header-menu').getAttribute('aria-expanded') === 'false') {
+        await page.locator('.header-menu').click();
+      }
+      await page.locator('.header-navigation a[href="#guides"]').click();
+      await page.waitForURL(origin + '/#guides', { waitUntil: 'commit' });
+      assert.equal(await page.locator('#guides a:visible').count(), 6);
+      for (const width of [320, 390, 768, 1280]) {
+        await page.setViewportSize({ width, height: 844 });
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        assert.ok(await page.locator('#guides a').evaluateAll(links =>
+          links.every(link => link.getBoundingClientRect().height >= 44)));
+      }
+    }
     gate.resolve();
     await page.waitForFunction(() => window.sdkReady);
   } finally {

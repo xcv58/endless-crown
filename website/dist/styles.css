@@ -256,3 +256,24 @@ em { font-family: Georgia, "Times New Roman", serif; font-weight: 400; color: va
 .site-header[data-menu-measuring] nav { flex-direction: row; flex-wrap: nowrap; gap: 8px 18px; }
 .site-header[data-menu-measuring] nav a { padding: 0; white-space: nowrap; }
 .site-header[data-menu-measuring] nav .nav-download { padding: .65rem 1.1rem; }
+
+/* Paired reading and hands-on paths on Jenny Media. */
+.guide-section { display: grid; grid-template-columns: 1fr 2.2fr; gap: clamp(30px, 5vw, 72px); border-bottom: 1px solid var(--line); }
+.guide-section .section-intro > p:not(.eyebrow) { margin-top: 1.5rem; color: var(--muted); max-width: 42ch; }
+.guide-languages { display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: .75rem; }
+.guide-pairs { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 20px; }
+.guide-pairs > div { display: flex; flex-direction: column; background: var(--surface); border-radius: 24px; padding: clamp(24px, 2.5vw, 36px); }
+.guide-pairs svg { color: var(--accent); margin-bottom: 1.4rem; }
+.guide-pairs p { flex: 1; margin: .8rem 0 1.5rem; font-size: .97rem; color: var(--muted); }
+.guide-section a { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: .9375rem; font-weight: 500; color: var(--accent); text-underline-offset: 4px; }
+.guide-pairs a { padding-block: .75rem; border-top: 1px solid var(--line); }
+.guide-section a:hover { text-decoration: underline; }
+@media (max-width: 940px) {
+  .guide-section { grid-template-columns: minmax(0, 1fr); }
+  .guide-section h2 br { display: none; }
+}
+@media (max-width: 640px) {
+  .guide-pairs { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .guide-pairs svg { margin-bottom: 1rem; }
+  .guide-pairs p { margin-bottom: 1.1rem; }
+}
