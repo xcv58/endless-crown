@@ -63,10 +63,6 @@ struct ContentView: View {
     private var isAmbientMode: Bool { displayModeState.mode.usesDimmedAppearance }
     private var isBlackDisplay: Bool { displayModeState.showsBlackDisplay }
 
-    private var modeSelection: Binding<DisplayMode> {
-        Binding(get: { displayModeState.mode }, set: { selectDisplayMode($0) })
-    }
-
     // MARK: - Body
     var body: some View {
         #if ENERGY_TESTING
@@ -237,25 +233,15 @@ struct ContentView: View {
         .sheet(item: presentedSheet, onDismiss: { presentation.sheetDidDismiss() }) { sheet in
             switch sheet {
             case .menu:
-                menu
+                NavigationStack(path: $presentation.menuPath) {
+                    menu
+                        .navigationTitle("Menu")
+                        .navigationDestination(for: WatchPresentation.MenuPage.self) { page in
+                            menuDestination(page)
+                        }
+                }
             case .effects:
-                PatternPicker(selectedPattern: $currentPattern)
-                    .onChange(of: currentPattern) { _, newPattern in
-                        onPatternChanged(to: newPattern)
-                    }
-            case .statistics:
-                StatsView(stats: stats)
-            case .guide:
-                InteractionGuideView()
-            case .numbers:
-                NumberSystemPicker(selectedSystem: $numberSystem)
-                    .onChange(of: numberSystem) { _, newSystem in
-                        onNumberSystemChanged(to: newSystem)
-                    }
-            #if ENERGY_TESTING
-            case .energyTests:
-                EnergyTestSetupView(controller: energyTests, start: { startEnergyTest($0) })
-            #endif
+                effectsPicker
             }
         }
         .onChange(of: showMenu) { _, isPresented in
@@ -359,7 +345,7 @@ struct ContentView: View {
             // Drive the same selection binding and scroll handler as ordinary use.
             replayPosition.wrappedValue = (replayPosition.wrappedValue ?? Constants.windowCenter) + 1
         }
-        if accepted, presentation.sheet == .energyTests {
+        if accepted, presentation.menuPath.last == .energyTests {
             presentation.dismissSheet()
         }
     }
@@ -381,23 +367,50 @@ struct ContentView: View {
         })
     }
 
+    private var effectsPicker: some View {
+        PatternPicker(selectedPattern: currentPattern) { pattern in
+            selectPattern(pattern)
+            presentation.dismissSheet()
+        }
+    }
+
+    @ViewBuilder
+    private func menuDestination(_ page: WatchPresentation.MenuPage) -> some View {
+        switch page {
+        case .effects:
+            effectsPicker
+        case .numbers:
+            NumberSystemPicker(selectedSystem: numberSystem) { system in
+                if system != numberSystem {
+                    numberSystem = system
+                    onNumberSystemChanged(to: system)
+                }
+                presentation.dismissSheet()
+            }
+        case .statistics:
+            StatsView(stats: stats)
+        case .guide:
+            InteractionGuideView()
+        case .mode:
+            modePicker
+        #if ENERGY_TESTING
+        case .energyTests:
+            EnergyTestSetupView(controller: energyTests, start: { startEnergyTest($0) })
+        #endif
+        }
+    }
+
     private var menu: some View {
         List {
             #if ENERGY_TESTING
-            Button {
-                presentation.selectMenuDestination(.sheet(.energyTests))
-            } label: {
+            NavigationLink(value: WatchPresentation.MenuPage.energyTests) {
                 Label("Energy Tests", systemImage: "battery.100percent")
             }
             #endif
-            Button {
-                presentation.selectMenuDestination(.sheet(.effects))
-            } label: {
+            NavigationLink(value: WatchPresentation.MenuPage.effects) {
                 Label("Effects", systemImage: "waveform")
             }
-            Button {
-                presentation.selectMenuDestination(.sheet(.numbers))
-            } label: {
+            NavigationLink(value: WatchPresentation.MenuPage.numbers) {
                 HStack {
                     Label("Numbers", systemImage: numberSystem.icon)
                     Spacer()
@@ -406,14 +419,10 @@ struct ContentView: View {
                         .foregroundColor(.secondary)
                 }
             }
-            Button {
-                presentation.selectMenuDestination(.sheet(.statistics))
-            } label: {
+            NavigationLink(value: WatchPresentation.MenuPage.statistics) {
                 Label("Statistics", systemImage: "chart.bar")
             }
-            Button {
-                presentation.selectMenuDestination(.sheet(.guide))
-            } label: {
+            NavigationLink(value: WatchPresentation.MenuPage.guide) {
                 Label("Guide", systemImage: "questionmark.circle")
             }
             Button {
@@ -423,32 +432,48 @@ struct ContentView: View {
                 Label(isMenuButtonHidden ? "Show Menu Icon" : "Hide Menu Icon", systemImage: isMenuButtonHidden ? "ellipsis.circle" : "eye.slash")
             }
             Button(role: .destructive) {
-                presentation.selectMenuDestination(.resetCounter)
+                presentation.requestReset()
             } label: {
                 Label("Reset Counter", systemImage: "arrow.counterclockwise")
             }
-            Picker(selection: modeSelection) {
-                ForEach(DisplayMode.allCases) { mode in
-                    VStack(alignment: .leading, spacing: 2) {
-                        HStack(spacing: 6) {
-                            Image(systemName: mode.icon)
-                                .frame(width: 20)
-                                .accessibilityHidden(true)
-                            Text(mode.displayName)
-                                .lineLimit(1)
-                        }
-                        Text(mode.detail)
-                            .lineLimit(1)
-                            .foregroundStyle(.secondary)
-                    }
-                    .font(.body)
-                    .tag(mode)
+            NavigationLink(value: WatchPresentation.MenuPage.mode) {
+                HStack {
+                    Label("Mode", systemImage: displayModeState.mode.icon)
+                    Spacer()
+                    Text(displayModeState.mode.displayName)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
                 }
-            } label: {
-                Text("Mode")
             }
             .accessibilityIdentifier("displayModePicker")
         }
+    }
+
+    private var modePicker: some View {
+        List(DisplayMode.allCases) { mode in
+            Button {
+                selectDisplayMode(mode)
+            } label: {
+                HStack {
+                    Image(systemName: mode.icon)
+                        .frame(width: 20)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(mode.displayName)
+                        Text(mode.detail)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    if mode == displayModeState.mode {
+                        Image(systemName: "checkmark").foregroundStyle(.green)
+                    }
+                }
+            }
+            .accessibilityAddTraits(mode == displayModeState.mode ? .isSelected : [])
+        }
+        .navigationTitle("Mode")
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     // MARK: - Subviews
@@ -610,12 +635,12 @@ struct ContentView: View {
         let allPatterns = HapticPattern.selectionOrder
         if let currentIndex = allPatterns.firstIndex(of: currentPattern) {
             let nextIndex = (currentIndex + 1) % allPatterns.count
-            currentPattern = allPatterns[nextIndex]
+            selectPattern(allPatterns[nextIndex])
         }
-        onPatternChanged(to: currentPattern)
     }
 
-    private func onPatternChanged(to pattern: HapticPattern) {
+    private func selectPattern(_ pattern: HapticPattern) {
+        currentPattern = pattern
         #if ENERGY_TESTING
         energyTests.unexpectedInput()
         #endif
@@ -662,7 +687,6 @@ struct ContentView: View {
     }
 
     private func selectDisplayMode(_ mode: DisplayMode) {
-        guard mode != displayModeState.mode else { return }
         displayModeState.select(mode)
         mode.save()
         WKInterfaceDevice.current().play(.click)
@@ -879,15 +903,14 @@ private struct GuideRow: View {
 // MARK: - Number System Picker
 
 private struct NumberSystemPicker: View {
-    @Binding var selectedSystem: NumberSystem
-    @Environment(\.dismiss) private var dismiss
+    let selectedSystem: NumberSystem
+    let onSelect: (NumberSystem) -> Void
 
     var body: some View {
         List {
             ForEach(NumberSystem.allCases) { system in
                 Button {
-                    selectedSystem = system
-                    dismiss()
+                    onSelect(system)
                 } label: {
                     HStack(spacing: 8) {
                         Image(systemName: system.icon)
@@ -904,6 +927,7 @@ private struct NumberSystemPicker: View {
                     }
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(selectedSystem == system ? .isSelected : [])
             }
         }
         .navigationTitle("Numbers")

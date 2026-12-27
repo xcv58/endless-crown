@@ -1,10 +1,9 @@
 import SwiftUI
-import WatchKit
 
 /// Grid picker for selecting haptic patterns
 struct PatternPicker: View {
-    @Binding var selectedPattern: HapticPattern
-    @Environment(\.dismiss) private var dismiss
+    let selectedPattern: HapticPattern
+    let onSelect: (HapticPattern) -> Void
 
     private let columns = [
         GridItem(.flexible()),
@@ -28,14 +27,7 @@ struct PatternPicker: View {
                                         pattern: pattern,
                                         isSelected: selectedPattern == pattern
                                     ) {
-                                        selectedPattern = pattern
-                                        // Play preview haptic
-                                        if pattern == .random {
-                                            WKInterfaceDevice.current().play(HapticPattern.nonRandomPatterns.randomElement()?.primaryHaptic ?? .click)
-                                        } else {
-                                            WKInterfaceDevice.current().play(pattern.primaryHaptic)
-                                        }
-                                        dismiss()
+                                        onSelect(pattern)
                                     }
                                     .id(pattern.id)
                                 }
@@ -80,9 +72,10 @@ struct PatternCell: View {
             )
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
 #Preview {
-    PatternPicker(selectedPattern: .constant(.clicks))
+    PatternPicker(selectedPattern: .clicks) { _ in }
 }
