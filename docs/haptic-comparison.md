@@ -46,6 +46,26 @@ The clock starts on the first accepted scroll change. The app uses A for callbac
 
 Keep separate and continuous results distinct. Only the earlier format has preference, density and gap answers. Its timing metrics omit the first two seconds of each capture. For continuous spins each half includes all its own requests, excluding the interval across the switch. Position jumps cannot prove a missed Crown detent. Request timestamps cannot establish motor output.
 
+### Physical baseline for #17
+
+One wearer completed all 32 pairs on an Apple Watch Ultra 2 running watchOS 27.4, app 1.0.2 (17), Ambient display, snug fit and upward turns. Settings and pace labels came from the wearer. All 40 captures passed validation. Each of 7,943 accepted scroll changes had one recorded request, with zero picker or selection-change previews. The wearer confirmed restoration of the original Crown Haptics setting and the normal app was reinstalled. Only aggregate results are included here.
+
+Each cell gives **Same / Different / Unsure** counts. Each comparison ran twice per condition with reversed order, including identical controls.
+
+| Comparison | Separate, slow on | Continuous, fast on | Continuous, fast off | Continuous, slow off |
+|---|---:|---:|---:|---:|
+| Clicks / Clicks | 0 / 2 / 0 | 2 / 0 / 0 | 1 / 0 / 1 | 2 / 0 / 0 |
+| Clicks / Waltz | 0 / 2 / 0 | 2 / 0 / 0 | 1 / 0 / 1 | 2 / 0 / 0 |
+| Soft / Wave | 2 / 0 / 0 | 2 / 0 / 0 | 2 / 0 / 0 | 2 / 0 / 0 |
+| Clicks / Thud | 0 / 2 / 0 | 0 / 2 / 0 | 0 / 2 / 0 | 0 / 2 / 0 |
+| Median accepted updates per second, by capture | 13.9 | 23.0 | 26.5 | 22.6 |
+
+**Separate spins, pairs 1–8.** B had more requests in seven pairs. The wearer preferred A once, B once and neither six times. Both preferences were for Clicks over Thud. Thud felt denser in both orders. Both identical controls were rated Different, so the two Different responses for Clicks / Waltz are inconclusive.
+
+**Continuous spins, pairs 9–32.** The protocol changed after the wearer found separate 15-second spins too time-consuming. The wearer detected Clicks / Thud in all six comparisons, three per order. Across 18 matching-type pairs there were 16 Same, two Unsure and zero Different responses. Clicks / Waltz tracked the identical control exactly. Soft / Wave always felt the same. These responses measure perceived change, not the ability to identify an effect by name.
+
+**Limits.** There was no continuous slow-on block or separate fast block. Requested slow and fast turns produced overlapping rates. The protocol change, practice and setting order prevent isolating individual causes. One wearer and two observations per cell cannot establish equivalence or a population effect. No motor output or energy savings were measured. All scheduled hardware trials are complete. Keep playback experiments in #18.
+
 ## Earlier fixed-effect implementation comparison
 
 New preparations now default to `before,overhead-only`. `before` retains original statistics observation, both original timer-allocation paths, and immediate per-event preference updates through diagnostic flags. `overhead-only` matches the normal Release candidate: original observation and haptic triggering, reused scrolling/menu timers, and batched preferences. `after` and `stats-only` retain narrowed observation for investigation only. Existing frozen sessions and their recorded mappings are unchanged; their results do not validate the newly added menu/persistence changes.
