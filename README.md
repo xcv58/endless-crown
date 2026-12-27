@@ -1,43 +1,13 @@
 # Endless Crown
 
-A discrete Apple Watch fidget app that provides satisfying haptic feedback when rotating the Digital Crown.
+A quiet fidget for Apple Watch. Turn the Digital Crown in either direction and feel the clicks as you scroll through a list that never ends.
 
 ## Features
 
-- **Digital Crown Haptics**: Infinite rotation with customizable haptic feedback
-- **15 Haptic Effects**: From subtle clicks to complex rhythms
-- **Display Modes**: Choose Standard, Ambient, or a black Haptics Only display
-- **Quick Launch**: Complication support for one-tap access
-- **Eyes-Free Operation**: Switch effects with simple taps
-
-## Haptic Patterns
-
-### Basic Patterns
-| Pattern | Description |
-|---------|-------------|
-| Clicks | Classic clicky feel, high sensitivity |
-| Soft | Gentle bumps, medium sensitivity |
-| Heavy | Strong thuds, low sensitivity |
-
-### Texture Patterns
-| Pattern | Description |
-|---------|-------------|
-| Buzz | Persistent buzz-like feedback |
-| Ping | Bright confirmation-style taps |
-| Thud | Dense failure-style feedback |
-| Drift | Downward directional feel |
-| Pulse | Stopping pulse feedback |
-
-### Rhythm Patterns
-| Pattern | Description |
-|---------|-------------|
-| Heartbeat | Lub-dub pulse pattern |
-| Double Tap | Two quick taps per rotation |
-| Gallop | Long-short-short rhythm |
-| Waltz | 1-2-3 rhythm with emphasis |
-| Staccato | Rapid sharp bursts |
-| Wave | Intensity builds and fades |
-| Random | Unpredictable timing and intensity |
+- Start with Clicks, try Soft for a lighter touch, or choose Thud for a firmer tap. Random changes the feel as you scroll.
+- Choose Standard, Ambient, or Haptics Only to keep the numbers visible, dim the display, or fidget without looking.
+- Pick up where you left off. Settings and statistics stay on your Watch.
+- Open Endless Crown from your watch face and see your current number and haptic count with the complication.
 
 ## Usage
 

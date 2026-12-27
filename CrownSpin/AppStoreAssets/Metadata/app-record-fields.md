@@ -9,7 +9,7 @@ App Store Connect app record:
 - Primary language: English (U.S.)
 - User Access: Full Access
 
-Uploaded build:
+Original upload (1.0)
 
 ```text
 CrownSpin/AppStoreBuilds/CrownSpin-1.0-1.ipa
@@ -18,6 +18,8 @@ CrownSpin/AppStoreBuilds/CrownSpin-1.0-1.ipa
 The `1.0 (1)` build has been uploaded to App Store Connect and confirmed installable on Apple Watch through TestFlight.
 
 ## Version Metadata
+
+English (U.S.) draft for version 1.0.2.
 
 Subtitle:
 
@@ -28,7 +30,7 @@ Digital Crown Haptics
 Promotional text:
 
 ```text
-Spin the Digital Crown for quiet haptic feedback, 15 effects, number formats, local stats, ambient mode, and an Apple Watch complication.
+Turn the Digital Crown for the simple pleasure of it. Feel gentle clicks or a firmer thud as you scroll in either direction, with no end to the list.
 ```
 
 Keywords:
@@ -40,53 +42,35 @@ fidget,watch,focus,calm,tactile,sensory,clicks,spinner,spin,scroll,counter,relax
 Description:
 
 ```text
-Endless Crown is a watch-only haptic fidget that turns spinning the Apple Watch Digital Crown into quiet tactile feedback.
+Ever scroll through a list on your Apple Watch just because you like the way it feels? Endless Crown is a quiet fidget for exactly that moment.
 
-Open Endless Crown, rotate the Digital Crown, and feel a crisp haptic response as you scroll through an infinite numbered list. The interface stays dark and minimal, making it easy to use for a quick tactile break without pulling out your phone.
+Turn the Digital Crown slowly to feel each click. Spin it faster, pause, or roll it back and forth. The numbers keep going in either direction, and you can pick up where you left off.
 
-Choose from 15 haptic effects:
+Find your favorite feel
 
-- Clicks
-- Soft
-- Heavy
-- Buzz
-- Ping
-- Thud
-- Drift
-- Pulse
-- Heartbeat
-- Double Tap
-- Gallop
-- Waltz
-- Staccato
-- Wave
-- Random
+Start with Clicks, try Soft for a lighter touch, or pick Thud for something firmer. Choose Random to mix things up as you scroll. Tap a number or the effect name to try the next one, or touch and hold to choose from the Effects grid.
 
-Endless Crown also includes local usage statistics, ambient mode, configurable number formats, and a WidgetKit complication that shows your current item and total haptic count.
+Fidget without looking
 
-Highlights:
+Double-tap a number or the effect name to open the menu. Under Mode, choose Standard for a clear view of the numbers, Ambient for a dimmer display, or Haptics Only to keep the screen dark as you scroll. Tap the screen to bring the controls back.
 
-- Built exclusively for Apple Watch
-- Uses the Digital Crown as the main interaction
-- Silent haptic feedback
-- Fast effect switching
-- Decimal, Roman, Binary, Hex, Octal, and Base-26 number formats
-- Local-only preferences and stats
-- No account, ads, analytics, or backend
+Keep your place
 
-How to use:
+Count in decimal, Roman numerals, binary, hex, octal, or Base-26. Add the Endless Crown complication to your watch face to see your current number and total haptic count at a glance.
 
-1. Open Endless Crown on Apple Watch.
-2. Rotate the Digital Crown to scroll and feel haptics.
-3. Tap the number line or effect chip to cycle effects.
-4. Long-press the number line or effect chip to open the Effects picker.
-5. Double-tap the number line or effect chip to open the menu.
-6. Use the menu to change effects, number format, statistics, guide, reset, ambient mode, or menu icon visibility.
+Your settings and stats stay on your Watch. No account, ads, or tracking.
 
-Endless Crown requires Apple Watch with watchOS 10 or later.
+Requires Apple Watch with watchOS 10 or later.
 ```
 
-Review notes:
+What's New (1.0.2)
+
+```text
+- Find your favorite feel in a simpler Effects grid.
+- Use Back to keep browsing the menu, or choose a setting to go straight back to scrolling.
+```
+
+Original review notes
 
 ```text
 Endless Crown is a watch-only Digital Crown haptic fidget app. It has no login, backend, ads, analytics, purchases, or special permissions.
