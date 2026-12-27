@@ -199,3 +199,30 @@ test('website analytics is limited to a single canonical page view per public do
   assert.match(read('privacy/index.html'), /Vercel Web Analytics/);
   assert.ok(read('index.html').includes('href="https://jenny.media/en/apps/guides/"'));
 });
+
+test('the guide section links to both Jenny Media pairs and the two Chinese collections', () => {
+  const home = readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
+  const section = home.match(/<section id="guides"[\s\S]*?<\/section>/)[0];
+  const paths = [
+    'zh/apps/guides/#endless-crown',
+    'tw/apps/guides/#endless-crown',
+    'en/apps/guides/apple-watch-digital-crown-fidget/',
+    'en/apps/tools/apple-watch-fidget-finder/',
+    'en/apps/guides/apple-watch-crown-haptics-not-working/',
+    'en/apps/tools/apple-watch-haptics-check/',
+  ];
+  assert.deepEqual([...section.matchAll(/href="([^"]+)"/g)].map(match => match[1]),
+    paths.map(path => 'https://jenny.media/' + path));
+  assert.match(section, /Plan your Watch setup/);
+  assert.match(section, /compare two effects on your Watch/);
+  assert.match(section, /same speed for ten seconds per effect/);
+  assert.doesNotMatch(section, /haptic finder/i);
+  assert.match(section, /hreflang="zh-Hans"/);
+  assert.match(section, /hreflang="zh-Hant"/);
+  for (const destination of ['guides', 'demo-video', 'questions']) {
+    assert.equal(home.split('id="' + destination + '"').length, 2);
+  }
+  assert.match(home, /<a href="#guides">/);
+  assert.match(home, /Haptics Only[\s\S]*tap the screen once[\s\S]*Standard[\s\S]*Ambient/);
+  assert.match(home, /My Watch → Apps/);
+});
