@@ -186,7 +186,7 @@ def number(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
-def validate(report):
+def validate(report, *, continuous_pair=False):
     """Do not trust an unflagged report as proof of a completed physical battery run."""
     issues = list(report.get("issues", []))
     config, metadata = report.get("configuration", {}), report.get("metadata", {})
@@ -199,7 +199,12 @@ def validate(report):
     if report.get("status") != "completed":
         issues.append("Run did not complete.")
     duration, rate = config.get("durationSeconds"), config.get("stepsPerSecond")
-    if not number(duration) or not 15 <= duration <= 3600:
+    if continuous_pair:
+        if (duration != 8 or config.get("scenario") != "manual" or not config.get("secondPattern")
+                or config.get("captureHapticTiming") is not True or config.get("captureRuntimeProfile")
+                or metadata.get("inputDriver") != "manual-crown-blind-v2"):
+            issues.append("Invalid continuous comparison.")
+    elif not number(duration) or not 15 <= duration <= 3600:
         issues.append("Invalid duration.")
     if not number(rate) or not 1 <= rate <= 10:
         issues.append("Invalid replay rate.")

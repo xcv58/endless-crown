@@ -178,6 +178,65 @@ class BlindStudyTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             comparison.validate_schedule(self.study)
 
+    def continuous_after_eight(self):
+        active = copy.deepcopy(self.study)
+        active.update(legacy={"fingerprint": "fixture", "completed": 8}, fingerprint="new")
+        self.study["restored"] = False
+        for i, entry in enumerate(active["pairs"][8:], 9):
+            self.study["pairs"][i - 1].update(captures=[], answers=[])
+            entry.update(captures=entry["captures"][:1], answers=["Same"])
+            file = self.path / (entry["captures"][0] + ".json")
+            report = json.loads(file.read_text())
+            a, b = entry["effects"]
+            report["configuration"].update(durationSeconds=8, label=f"Pair {i}", secondPattern=b)
+            report["metadata"].update(inputDriver="manual-crown-blind-v2", sourceFingerprint="new",
+                                      sourceRevision="newrev", secondRequestType=comparison.REQUESTS[b],
+                                      comparisonTrial=f"Pair {i}")
+            report["samples"][-1].update(elapsedSeconds=8, scrollEvents=8, hapticRequests=8)
+            report["hapticTimings"] = [dict(report["hapticTimings"][0], callbackElapsedSeconds=t,
+                requestElapsedSeconds=t+.001, pattern=a if t < 4 else b) for t in range(8)]
+            file.write_text(json.dumps(report))
+        self.save()
+        (self.path / "continuous.json").write_text(json.dumps(active))
+        return active
+
+    def test_mixed_study_with_one_response_and_no_extra_preference_votes(self):
+        active = self.continuous_after_eight()
+        self.assertIn("40/40 valid captures", comparison.blind_results(self.path, False))
+        result = comparison.blind_results(self.path, True)
+        self.assertEqual(result["preferenceByOrder"], {"B": 8})
+        self.assertEqual(result["separatePairs"], 8)
+        self.assertEqual([m["hapticRequests"] for m in result["pairs"][8]["metrics"]], [4, 4])
+        comparison.summarize_blind(argparse.Namespace(session=self.path, reveal=True))
+        table = (self.path / "results.md").read_text()
+        self.assertIn("| 8 | Separate |", table)
+        self.assertIn("| 9 | Continuous |", table)
+        active["pairs"][-1]["answers"] = []
+        (self.path / "continuous.json").write_text(json.dumps(active))
+        self.assertIn("31/32", comparison.blind_results(self.path, False))
+        with self.assertRaises(ValueError):
+            comparison.blind_results(self.path, True)
+
+    def test_wrong_midpoint_incomplete_input_and_edited_history_rejected(self):
+        active = self.continuous_after_eight()
+        pair = active["pairs"][10]
+        file = self.path / (pair["captures"][0] + ".json")
+        original = json.loads(file.read_text())
+        for mutate in (lambda r: r["hapticTimings"][4].update(pattern=pair["effects"][0]),
+                       lambda r: r["hapticTimings"][3].update(callbackElapsedSeconds=2.1),
+                       lambda r: r["metadata"].update(secondRequestType="4"),
+                       lambda r: r["configuration"].update(durationSeconds=15)):
+            report = copy.deepcopy(original)
+            mutate(report)
+            file.write_text(json.dumps(report))
+            with self.assertRaises(ValueError):
+                comparison.blind_results(self.path, True)
+        file.write_text(json.dumps(original))
+        active["pairs"][0]["answers"][0] = "Same"
+        (self.path / "continuous.json").write_text(json.dumps(active))
+        with self.assertRaises(ValueError):
+            comparison.blind_results(self.path, True)
+
 
 if __name__ == "__main__":
     unittest.main()

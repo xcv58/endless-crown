@@ -7,12 +7,12 @@ Use the dedicated diagnostic for a hands-on comparison of existing effects. The 
 ### Participant script
 
 1. Check the current [Crown Haptics setting](https://support.apple.com/en-ca/108368) on the Watch. Leave it as it is. Wear the Watch unlocked, off the charger, with at least 20% charge. Keep the fit, wrist, direction and other settings constant.
-2. Open Endless Crown. Enter the actual setting, band fit and direction. Confirm the requested setting for the block. The app records your confirmation and cannot change that system setting for you.
-3. Tap **Start A**. Wait for **Spin slow** or **Spin fast**. Turn continuously in the chosen direction for 15 seconds until the screen changes. Use an easy steady turn for slow and your usual quick spin for fast. Use only the Crown. Repeat with **Start B** at the same pace.
-4. Answer whether they felt the same, different or unsure, which you preferred, which felt denser and which had more gaps. The app saves each response. Take breaks between pairs. If the display sleeps or a notification interrupts a spin, retry that side.
+2. Open Endless Crown. A new study asks for the actual Crown Haptics setting, band fit and direction. An existing study resumes automatically. Check the displayed setting before confirming each block. The app records your confirmation and cannot change the system setting.
+3. Tap **Confirm On & start**, **Confirm Off & start** or **Start** as shown. Wait for **Spin slow** or **Spin fast**. Turn continuously in the chosen direction for eight seconds until the question appears. Use an easy steady turn for slow and your usual quick spin for fast. There is no signal at the midpoint.
+4. Choose **Same**, **Different** or **Unsure**. Your answer is saved automatically. Take breaks between pairs. Retry the same pair if a spin is interrupted or incomplete.
 5. Follow the block prompts. When asked, switch Crown Haptics in Settings → Sounds & Haptics and return to the app. At the end restore the original setting and tap **Restored**. If you stop early, restore the setting before leaving and check it again when resuming.
 
-One pair takes 30 seconds of spinning. Each block has eight pairs. The full study takes 16 minutes of spinning plus setup, answers and breaks. The Watch never shows the effect assignments.
+A fresh study takes 4 minutes 16 seconds of spinning for 32 pairs. A study resumed after eight previous pairs needs 3 minutes 12 seconds for the remaining 24. Allow additional time for prompts, answers and breaks. The Watch never shows the effect assignments.
 
 ### Local operator commands
 
@@ -26,7 +26,7 @@ python3 CrownSpin/scripts/haptic-comparison.py blind-build --device "$WATCH_UDID
 python3 CrownSpin/scripts/haptic-comparison.py blind-collect --device "$WATCH_UDID"
 python3 CrownSpin/scripts/haptic-comparison.py blind-summary --session "$SESSION"
 
-# Only after all 32 pairs have answers, all 64 spins are valid and restoration is confirmed.
+# Only after all 32 pairs have answers, all required spins are valid and restoration is confirmed.
 python3 CrownSpin/scripts/haptic-comparison.py blind-summary --session "$SESSION" --reveal
 
 # After saving the results, reinstall the previously verified ordinary build.
@@ -34,22 +34,17 @@ xcrun devicectl device install app --device "$WATCH_UDID" "$NORMAL_APP"
 xcrun devicectl device process launch --device "$WATCH_UDID" --activate media.jenny.crownspin.watchapp
 ```
 
-The same build and Watch must be used throughout. The build records the Git revision plus a source and compilation-flags fingerprint. Keep the raw `Documents/BlindCrown` directory and exports under ignored `energy-test-results/` private. The local JSON contains assignments, so do not inspect it with the wearer. Each saved side has a unique run ID. Only accepted IDs enter the study. Interrupted, sparse or abandoned attempts remain separate. Missing or unbalanced pairs, invalid answers, bad captures and mismatched metadata block reveal. The reveal writes `results.md` and `revealed.json`. There is no upload.
+When upgrading the original two-spin diagnostic, collect a backup first and install in place between completed pairs. Keep the original app data. The Watch writes `continuous.json` alongside the untouched `study.json` and original captures. The new file retains the original order, settings, answers, capture IDs and original build fingerprint. Partial pairs block migration. Reopening resumes from the new file. Each legacy pair has two 15-second captures and four answers. Each new pair has one eight-second capture and one answer. A study upgraded after eight pairs has 40 total captures.
+
+Use the same Watch throughout and keep the build fixed within each protocol. The host checks the build identities separately and verifies the migrated data against the original. Keep the raw `Documents/BlindCrown` directory and exports under ignored `energy-test-results/` private. The local JSON contains assignments, so do not inspect it with the wearer. Only accepted run IDs enter the study. Missing or unbalanced pairs, invalid answers, bad captures and mismatched metadata block reveal. The reveal writes `results.md` and `revealed.json` locally.
 
 ### Design and interpretation
 
 Each block shuffles both orders of each comparison, including two identical controls. The starting setting uses slow then fast pace. The alternate setting uses fast then slow. Only one variable changes between blocks. A single participant and two observations per cell limit conclusions. Check for a tendency to prefer B, compare reports of differences with the identical control, and compare the actual scroll rates before attributing a difference to a pattern. Setting order, practice and fatigue remain possible confounders.
 
-The existing buffered timing recorder runs on manual input. The picker and selection-change handler each have their own preview call site. The diagnostic hides the controls, bypasses those paths when applying the effect, records separate preview counters and excludes a run with an unexpected preview. A fixed WatchKit request type is recorded once per spin. Every accepted scroll update must have a matching request. The reports retain timing, position jumps, skipped requests and preview counts. A jump is not proof of a missed Crown detent. Request intervals exclude the first two seconds. They cannot establish motor delivery or what the wearer felt.
+The clock starts on the first accepted scroll change. The app uses A for callback times below four seconds and B from four seconds up to eight seconds, including when the two assignments are identical. There is no midpoint timer, extra request, rest, preview, selection change or visual transition. A spin requires at least three accepted events in each half, no gap longer than 1.5 seconds, and input through at least 6.5 seconds. Every accepted update must have a request. An interrupted or invalid capture is excluded and the pair is retried.
 
-**Physical trials pending.** Each cell will contain same / different / unsure counts for two pairs. The report also includes preference by order, density, gaps, request counts and timing per pair.
-
-| Comparison | Slow, on | Fast, on | Fast, off | Slow, off |
-|---|---|---|---|---|
-| Clicks / Clicks | Pending | Pending | Pending | Pending |
-| Clicks / Waltz | Pending | Pending | Pending | Pending |
-| Soft / Wave | Pending | Pending | Pending | Pending |
-| Clicks / Thud | Pending | Pending | Pending | Pending |
+Keep separate and continuous results distinct. Only the earlier format has preference, density and gap answers. Its timing metrics omit the first two seconds of each capture. For continuous spins each half includes all its own requests, excluding the interval across the switch. Position jumps cannot prove a missed Crown detent. Request timestamps cannot establish motor output.
 
 ## Earlier fixed-effect implementation comparison
 

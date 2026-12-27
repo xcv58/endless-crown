@@ -267,14 +267,38 @@ final class EnergyTestController: ObservableObject {
 
     func recordScrollCallback(from oldPosition: Int?, to newPosition: Int) {
         guard isRunning, configuration.captureHapticTiming == true else { return }
+        #if BLIND_COMPARISON
+        if scrollEvents == 0 && configuration.secondPattern != nil {
+            // The initial timer bounds waiting for input. Anchor both halves to the first accepted
+            // change so the wearer's reaction time does not shorten A. No timer fires at midpoint.
+            startedAt = Date()
+            startUptime = ProcessInfo.processInfo.systemUptime
+            finishTimer?.fireDate = startedAt.addingTimeInterval(configuration.durationSeconds)
+            samples.removeAll(keepingCapacity: true)
+            captureSample()
+            pendingScrollCallback = (0, oldPosition, newPosition)
+            return
+        }
+        #endif
         pendingScrollCallback = (elapsed, oldPosition, newPosition)
     }
+
+    #if BLIND_COMPARISON
+    func recordBlindScroll() -> WKHapticType? {
+        guard isRunning, let callback = pendingScrollCallback,
+              let name = configuration.expectedPattern(at: callback.elapsed),
+              let pattern = HapticPattern(rawValue: name), recordScroll(pattern: name) else { return nil }
+        return pattern.primaryHaptic
+    }
+    #endif
 
     /// Called immediately before the existing motor request; no live UI update or file write.
     func recordScroll(pattern: String) -> Bool {
         guard isRunning else { return true }
         scrollEvents += 1
-        if pattern != configuration.pattern { addIssue("Effect changed during the run.") }
+        if pattern != configuration.expectedPattern(at: pendingScrollCallback?.elapsed ?? 0) {
+            addIssue("Effect changed during the run.")
+        }
         let play = configuration.scenario != .replayWithoutHaptics && configuration.scenario != .crownWithoutHaptics
         if play { hapticRequests += 1 }
         if configuration.captureHapticTiming == true {

@@ -400,6 +400,9 @@ struct ContentView: View {
             #if BLIND_COMPARISON
             context.merge(blindTrial.metadata) { _, new in new }
             context["requestType"] = String(pattern.primaryHaptic.rawValue)
+            if let second = HapticPattern(rawValue: blindTrial.secondPattern) {
+                context["secondRequestType"] = String(second.primaryHaptic.rawValue)
+            }
             #else
             if let comparison = hapticComparison, configuration.captureHapticTiming == true {
                 context["inputDriver"] = "manual-crown-haptic-timing-v1"
@@ -703,6 +706,12 @@ struct ContentView: View {
         #endif
         stats.recordHaptic()
 
+        #if ENERGY_TESTING && BLIND_COMPARISON
+        // Do not change the selection, trigger a preview or interrupt scrolling at the boundary.
+        if let type = energyTests.recordBlindScroll() {
+            WKInterfaceDevice.current().play(type)
+        }
+        #else
         if currentPattern == .random {
             randomChangeCounter += 1
             if randomChangeCounter >= randomChangeThreshold {
@@ -720,6 +729,7 @@ struct ContentView: View {
             #endif
             WKInterfaceDevice.current().play(currentPattern.primaryHaptic)
         }
+        #endif
     }
 
     private func selectDisplayMode(_ mode: DisplayMode) {

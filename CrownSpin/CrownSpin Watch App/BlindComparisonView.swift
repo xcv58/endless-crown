@@ -64,29 +64,30 @@ struct BlindComparisonView: View {
             if let trial = study.trial {
                 if confirmedBlock != block {
                     ScrollView {
-                        Text("Block \(block + 1) of 4").font(.headline)
-                        Text("Check Crown Haptics in Settings → Sounds & Haptics.")
-                        Text("Turn \(study.direction.lowercased()) · \(study.fit.lowercased()) fit")
+                        Text("Pair \(trial.number) of 32").font(.headline)
+                        Text("Crown Haptics \(setting)")
+                        Text("Spin \(trial.pace) · \(study.direction) · 8s")
                             .font(.footnote).foregroundStyle(.secondary)
-                        Button("Confirm \(setting)") { confirmedBlock = block }
+                        Button("Confirm \(setting) & start") {
+                            confirmedBlock = block
+                            active = trial
+                        }
                             .buttonStyle(.borderedProminent)
                     }
                 } else {
                     VStack(spacing: 5) {
                         Text("Pair \(trial.number) of 32").font(.headline)
-                        Text("\(trial.pace.capitalized) · \(study.direction) · 15s")
+                        Text("\(trial.pace.capitalized) · \(study.direction) · 8s")
                         Text("Crown Haptics \(setting)").font(.footnote).foregroundStyle(.secondary)
-                        Button("Start \(trial.side)") { active = trial }
+                        Button("Start") { active = trial }
                             .buttonStyle(.borderedProminent)
                     }
                 }
             } else {
-                let question = pair.answers.count
-                choices(BlindStudy.questions[question], BlindStudy.choices[question]) { answer in
+                choices("Did they feel alike?", BlindStudy.choices) { answer in
                     var updated = study
                     if updated.answer(answer) { save(updated) }
                 }
-                .id(question)
             }
         } else if !study.restored {
             ScrollView {
@@ -111,20 +112,8 @@ struct BlindComparisonView: View {
                          select: @escaping (String) -> Void) -> some View {
         VStack(spacing: 6) {
             Text(title).font(.headline).minimumScaleFactor(0.75)
-            if values.count == 4 {
-                Grid(horizontalSpacing: 6, verticalSpacing: 6) {
-                    ForEach([0, 2], id: \.self) { start in
-                        GridRow {
-                            ForEach(start..<(start + 2), id: \.self) { i in
-                                Button(values[i]) { select(values[i]) }.minimumScaleFactor(0.65)
-                            }
-                        }
-                    }
-                }
-            } else {
-                ForEach(values, id: \.self) { value in
-                    Button(value) { select(value) }
-                }
+            ForEach(values, id: \.self) { value in
+                Button(value) { select(value) }
             }
         }
         .controlSize(.small)

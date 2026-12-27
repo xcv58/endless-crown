@@ -139,10 +139,33 @@ struct EnergyTestConfiguration: Codable {
     var captureHapticTiming: Bool? = nil
     // Profiling-only CPU and wall-time counters; excluded from battery comparisons.
     var captureRuntimeProfile: Bool? = nil
+    #if BLIND_COMPARISON
+    var secondPattern: String?
+
+    var isContinuousPair: Bool {
+        scenario == .manual && durationSeconds == 8 && captureHapticTiming == true &&
+            captureRuntimeProfile != true && secondPattern?.isEmpty == false
+    }
+    #endif
+
+    func expectedPattern(at callback: TimeInterval) -> String? {
+        #if BLIND_COMPARISON
+        if let secondPattern {
+            guard callback >= 0, callback < 8 else { return nil }
+            return callback < 4 ? pattern : secondPattern
+        }
+        #endif
+        return pattern
+    }
 
     var validationIssues: [String] {
         var result: [String] = []
-        if !durationSeconds.isFinite || !(15...3600).contains(durationSeconds) {
+        #if BLIND_COMPARISON
+        let invalidDuration = secondPattern != nil ? !isContinuousPair : !(15...3600).contains(durationSeconds)
+        #else
+        let invalidDuration = !(15...3600).contains(durationSeconds)
+        #endif
+        if !durationSeconds.isFinite || invalidDuration {
             result.append("Duration must be between 15 and 3600 seconds.")
         }
         if !stepsPerSecond.isFinite || !(1...10).contains(stepsPerSecond) {
@@ -368,7 +391,7 @@ struct EnergyTestReport: Codable {
                         $0.callbackElapsedSeconds < 0 ||
                         $0.requestElapsedSeconds < $0.callbackElapsedSeconds ||
                         $0.requestElapsedSeconds > elapsedSeconds ||
-                        $0.pattern != configuration.pattern
+                        $0.pattern != configuration.expectedPattern(at: $0.callbackElapsedSeconds)
                     }) || zip(timings, timings.dropFirst()).contains(where: {
                         $0.1.callbackElapsedSeconds < $0.0.requestElapsedSeconds
                     }) {
