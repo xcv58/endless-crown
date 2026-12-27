@@ -826,6 +826,7 @@ struct ContentView: View {
 
     private func saveSettings() {
         currentPattern.saveSelection(to: .standard, shared: Self.sharedDefaults)
+        stats.flushPendingPersistence()
         #if canImport(WidgetKit)
         WidgetCenter.shared.reloadAllTimelines()
         #endif
