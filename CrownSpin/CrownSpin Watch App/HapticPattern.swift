@@ -10,43 +10,13 @@ enum HapticPattern: String, CaseIterable, Identifiable {
     case soft
     case drift
     case pulse
-    case wave
-    case doubleTap
-    case gallop
     case heartbeat
-    case staccato
-    case waltz
     case buzz
     case heavy
     case thud
     case random
 
     var id: String { rawValue }
-
-    enum Category: String, CaseIterable, Identifiable {
-        case basic = "Basic"
-        case motion = "Motion"
-        case rhythms = "Rhythms"
-        case strong = "Strong"
-        case special = "Special"
-
-        var id: String { rawValue }
-
-        var patterns: [HapticPattern] {
-            switch self {
-            case .basic:
-                return [.clicks, .ping, .soft]
-            case .motion:
-                return [.drift, .pulse, .wave]
-            case .rhythms:
-                return [.doubleTap, .gallop, .heartbeat, .staccato, .waltz]
-            case .strong:
-                return [.buzz, .heavy, .thud]
-            case .special:
-                return [.random]
-            }
-        }
-    }
 
     var displayName: String {
         switch self {
@@ -59,11 +29,6 @@ enum HapticPattern: String, CaseIterable, Identifiable {
         case .drift: return "Drift"
         case .pulse: return "Pulse"
         case .heartbeat: return "Heartbeat"
-        case .doubleTap: return "Double Tap"
-        case .gallop: return "Gallop"
-        case .waltz: return "Waltz"
-        case .staccato: return "Staccato"
-        case .wave: return "Wave"
         case .random: return "Random"
         }
     }
@@ -79,11 +44,6 @@ enum HapticPattern: String, CaseIterable, Identifiable {
         case .drift: return "leaf.arrow.triangle.circlepath"
         case .pulse: return "dot.radiowaves.right"
         case .heartbeat: return "heart"
-        case .doubleTap: return "hand.tap.fill"
-        case .gallop: return "hare"
-        case .waltz: return "figure.dance"
-        case .staccato: return "bolt"
-        case .wave: return "water.waves"
         case .random: return "dice"
         }
     }
@@ -100,23 +60,41 @@ enum HapticPattern: String, CaseIterable, Identifiable {
         case .drift: return .directionDown
         case .pulse: return .stop
         case .heartbeat: return .start
-        case .doubleTap: return .click
-        case .gallop: return .click
-        case .waltz: return .click
-        case .staccato: return .click
-        case .wave: return .directionUp
         case .random: return .click
         }
     }
 
-    /// Picker and tap-cycle order: grouped by type, alphabetized inside each group.
-    static var selectionOrder: [HapticPattern] {
-        Category.allCases.flatMap(\.patterns)
+    /// The grid and single-tap shortcut use the same order.
+    static let selectionOrder = allCases
+    static let nonRandomPatterns = selectionOrder.filter { $0 != .random }
+
+    // Keep the old 14-slot distribution after merging four Clicks aliases and one Soft alias.
+    static let randomPool = nonRandomPatterns + [.clicks, .clicks, .clicks, .clicks, .soft]
+
+    static let preferenceKey = "selectedHapticPattern"
+
+    /// The complication may read an old selection before the app has migrated it.
+    static func storedPattern(_ value: String?) -> HapticPattern {
+        switch value {
+        case "doubleTap", "gallop", "staccato", "waltz": return .clicks
+        case "wave": return .soft
+        default: return value.flatMap(HapticPattern.init(rawValue:)) ?? .clicks
+        }
     }
 
-    /// All patterns except random (for random mode selection)
-    static var nonRandomPatterns: [HapticPattern] {
-        selectionOrder.filter { $0 != .random }
+    static func restoreSelection(from defaults: UserDefaults, shared: UserDefaults?) -> HapticPattern {
+        let localValue = defaults.string(forKey: preferenceKey)
+        let sharedValue = shared?.string(forKey: preferenceKey)
+        let pattern = storedPattern(localValue ?? sharedValue)
+        if localValue != pattern.rawValue || sharedValue != pattern.rawValue {
+            pattern.saveSelection(to: defaults, shared: shared)
+        }
+        return pattern
+    }
+
+    func saveSelection(to defaults: UserDefaults, shared: UserDefaults?) {
+        defaults.set(rawValue, forKey: Self.preferenceKey)
+        shared?.set(rawValue, forKey: Self.preferenceKey)
     }
 }
 

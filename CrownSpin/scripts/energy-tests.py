@@ -612,8 +612,7 @@ def main():
     p.add_argument("--repetitions", type=int, default=3)
     p.add_argument("--cases", default="crown,crown-no-haptics")
     p.add_argument("--steps-per-second", type=float, default=2, help="Timed app replay rate; does not set Crown velocity")
-    p.add_argument("--pattern", choices=["clicks", "ping", "soft", "drift", "pulse", "wave", "doubleTap",
-                                        "gallop", "heartbeat", "staccato", "waltz", "buzz", "heavy", "thud"], default="clicks")
+    p.add_argument("--pattern", choices=["clicks", "ping", "soft", "drift", "pulse", "heartbeat", "buzz", "heavy", "thud"], default="clicks")
     p.add_argument("--crown-delta", type=float, default=-.5)
     p.add_argument("--crown-velocity", type=float, default=1)
     p.add_argument("--pause", type=float, default=.25)

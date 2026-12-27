@@ -5,44 +5,14 @@ final class HapticPatternTests: XCTestCase {
 
     // MARK: - Enum Cases
 
-    func testAllCasesCount() {
-        XCTAssertEqual(HapticPattern.allCases.count, 15)
-    }
-
-    func testAllCasesOrdering() {
+    func testPickerAndTapCycleHaveNineEffectsAndRandom() {
         let expected: [HapticPattern] = [
-            .clicks, .ping, .soft,
-            .drift, .pulse, .wave,
-            .doubleTap, .gallop, .heartbeat, .staccato, .waltz,
-            .buzz, .heavy, .thud,
-            .random
+            .clicks, .ping, .soft, .drift, .pulse, .heartbeat, .buzz, .heavy, .thud, .random
         ]
         XCTAssertEqual(HapticPattern.allCases, expected)
-    }
-
-    func testCategoriesOrdering() {
-        XCTAssertEqual(
-            HapticPattern.Category.allCases.map(\.rawValue),
-            ["Basic", "Motion", "Rhythms", "Strong", "Special"]
-        )
-    }
-
-    func testSelectionOrderMatchesGroupedDisplayOrder() {
-        let expected: [HapticPattern] = [
-            .clicks, .ping, .soft,
-            .drift, .pulse, .wave,
-            .doubleTap, .gallop, .heartbeat, .staccato, .waltz,
-            .buzz, .heavy, .thud,
-            .random
-        ]
         XCTAssertEqual(HapticPattern.selectionOrder, expected)
-    }
-
-    func testCategoryPatternsAreAlphabetizedByDisplayName() {
-        for category in HapticPattern.Category.allCases {
-            let names = category.patterns.map(\.displayName)
-            XCTAssertEqual(names, names.sorted(), "\(category.rawValue) is not alphabetized")
-        }
+        XCTAssertEqual(HapticPattern.nonRandomPatterns, Array(expected.dropLast()))
+        XCTAssertEqual(Set(HapticPattern.nonRandomPatterns.map(\.primaryHaptic.rawValue)).count, 9)
     }
 
     func testRawValueRoundTrip() {
@@ -70,11 +40,6 @@ final class HapticPatternTests: XCTestCase {
             .drift: "Drift",
             .pulse: "Pulse",
             .heartbeat: "Heartbeat",
-            .doubleTap: "Double Tap",
-            .gallop: "Gallop",
-            .waltz: "Waltz",
-            .staccato: "Staccato",
-            .wave: "Wave",
             .random: "Random"
         ]
         for (pattern, name) in expectedNames {
@@ -95,11 +60,6 @@ final class HapticPatternTests: XCTestCase {
             .drift: "leaf.arrow.triangle.circlepath",
             .pulse: "dot.radiowaves.right",
             .heartbeat: "heart",
-            .doubleTap: "hand.tap.fill",
-            .gallop: "hare",
-            .waltz: "figure.dance",
-            .staccato: "bolt",
-            .wave: "water.waves",
             .random: "dice"
         ]
         for (pattern, icon) in expectedIcons {
@@ -120,11 +80,6 @@ final class HapticPatternTests: XCTestCase {
             .drift: .directionDown,
             .pulse: .stop,
             .heartbeat: .start,
-            .doubleTap: .click,
-            .gallop: .click,
-            .waltz: .click,
-            .staccato: .click,
-            .wave: .directionUp,
             .random: .click
         ]
         for (pattern, haptic) in expectedHaptics {
@@ -132,24 +87,54 @@ final class HapticPatternTests: XCTestCase {
         }
     }
 
-    // MARK: - Non-Random Patterns
-
-    func testNonRandomPatternsExcludesRandom() {
-        XCTAssertFalse(HapticPattern.nonRandomPatterns.contains(.random))
+    func testRandomPreservesPreviousHapticProbabilities() {
+        let counts = Dictionary(grouping: HapticPattern.randomPool, by: { $0 }).mapValues(\.count)
+        XCTAssertEqual(counts, [
+            .clicks: 5, .soft: 2, .ping: 1, .drift: 1, .pulse: 1,
+            .heartbeat: 1, .buzz: 1, .heavy: 1, .thud: 1
+        ])
     }
 
-    func testNonRandomPatternsCount() {
-        XCTAssertEqual(HapticPattern.nonRandomPatterns.count, 14)
-    }
+    // MARK: - Saved selections
 
-    func testNonRandomPatternsPreservesOrder() {
-        let expected: [HapticPattern] = [
-            .clicks, .ping, .soft,
-            .drift, .pulse, .wave,
-            .doubleTap, .gallop, .heartbeat, .staccato, .waltz,
-            .buzz, .heavy, .thud
+    func testUpgradePreservesEverySelectionAndUnrelatedSettings() throws {
+        let localSuite = UUID().uuidString
+        let sharedSuite = UUID().uuidString
+        let local = try XCTUnwrap(UserDefaults(suiteName: localSuite))
+        let shared = try XCTUnwrap(UserDefaults(suiteName: sharedSuite))
+        defer {
+            local.removePersistentDomain(forName: localSuite)
+            shared.removePersistentDomain(forName: sharedSuite)
+        }
+        let key = "selectedHapticPattern"
+        let expected: [String: HapticPattern] = [
+            "doubleTap": .clicks, "gallop": .clicks, "staccato": .clicks, "waltz": .clicks,
+            "wave": .soft, "clicks": .clicks, "ping": .ping, "soft": .soft, "drift": .drift,
+            "pulse": .pulse, "heartbeat": .heartbeat, "buzz": .buzz, "heavy": .heavy,
+            "thud": .thud, "random": .random
         ]
-        XCTAssertEqual(HapticPattern.nonRandomPatterns, expected)
+        local.set("ambient", forKey: "displayMode")
+        local.set("roman", forKey: "numberSystem")
+        shared.set(56789, forKey: "stats.totalHaptics")
+        shared.set(-1234, forKey: CrownPositionKeys.saved)
+
+        for (oldID, pattern) in expected {
+            local.set(oldID, forKey: key)
+            shared.set("heavy", forKey: key)
+            XCTAssertEqual(HapticPattern.restoreSelection(from: local, shared: shared), pattern, oldID)
+            XCTAssertEqual(local.string(forKey: key), pattern.rawValue)
+            XCTAssertEqual(shared.string(forKey: key), pattern.rawValue)
+            XCTAssertEqual(HapticPattern.restoreSelection(from: local, shared: shared), pattern, oldID)
+        }
+        local.removeObject(forKey: key)
+        shared.set("wave", forKey: key)
+        XCTAssertEqual(HapticPattern.restoreSelection(from: local, shared: shared), .soft)
+        XCTAssertEqual(local.string(forKey: key), "soft")
+        XCTAssertEqual(shared.string(forKey: key), "soft")
+        XCTAssertEqual(local.string(forKey: "displayMode"), "ambient")
+        XCTAssertEqual(local.string(forKey: "numberSystem"), "roman")
+        XCTAssertEqual(shared.integer(forKey: "stats.totalHaptics"), 56789)
+        XCTAssertEqual(shared.integer(forKey: CrownPositionKeys.saved), -1234)
     }
 
     // MARK: - Identifiable

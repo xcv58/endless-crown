@@ -13,26 +13,12 @@ struct PatternPicker: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 10) {
-                    ForEach(HapticPattern.Category.allCases) { category in
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(category.rawValue)
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundColor(.secondary)
-                                .padding(.horizontal, 4)
-
-                            LazyVGrid(columns: columns, spacing: 8) {
-                                ForEach(category.patterns) { pattern in
-                                    PatternCell(
-                                        pattern: pattern,
-                                        isSelected: selectedPattern == pattern
-                                    ) {
-                                        onSelect(pattern)
-                                    }
-                                    .id(pattern.id)
-                                }
-                            }
+                LazyVGrid(columns: columns, spacing: 8) {
+                    ForEach(HapticPattern.selectionOrder) { pattern in
+                        PatternCell(pattern: pattern, isSelected: selectedPattern == pattern) {
+                            onSelect(pattern)
                         }
+                        .id(pattern.id)
                     }
                 }
                 .padding(.horizontal, 4)

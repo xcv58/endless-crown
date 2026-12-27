@@ -7,7 +7,6 @@ import WidgetKit
 struct ContentView: View {
     // MARK: - Constants
     private enum Constants {
-        static let patternKey = "selectedHapticPattern"
         static let guideSeenKey = "hasSeenInteractionGuide"
         static let menuButtonHiddenKey = "menuButtonHidden"
         static let numberSystemKey = "numberSystem"
@@ -657,7 +656,7 @@ struct ContentView: View {
     private func resetRandomState() {
         randomChangeCounter = 0
         randomChangeThreshold = Int.random(in: 3...5)
-        currentRandomPattern = HapticPattern.nonRandomPatterns.randomElement() ?? .clicks
+        currentRandomPattern = HapticPattern.randomPool.randomElement() ?? .clicks
     }
 
     private func triggerHaptic() {
@@ -670,7 +669,7 @@ struct ContentView: View {
         if currentPattern == .random {
             randomChangeCounter += 1
             if randomChangeCounter >= randomChangeThreshold {
-                currentRandomPattern = HapticPattern.nonRandomPatterns.randomElement() ?? .clicks
+                currentRandomPattern = HapticPattern.randomPool.randomElement() ?? .clicks
                 randomChangeCounter = 0
                 randomChangeThreshold = Int.random(in: 3...5)
             }
@@ -803,10 +802,8 @@ struct ContentView: View {
     // MARK: - Persistence
 
     private func loadSettings() {
-        if let saved = UserDefaults.standard.string(forKey: Constants.patternKey),
-           let pattern = HapticPattern(rawValue: saved) {
-            currentPattern = pattern
-        }
+        let previousEffect = Self.sharedDefaults?.string(forKey: HapticPattern.preferenceKey)
+        currentPattern = HapticPattern.restoreSelection(from: .standard, shared: Self.sharedDefaults)
         displayModeState = DisplayModeState(mode: DisplayMode.load())
         isMenuButtonHidden = UserDefaults.standard.bool(forKey: Constants.menuButtonHiddenKey)
         if isMenuButtonHidden {
@@ -816,17 +813,22 @@ struct ContentView: View {
            let system = NumberSystem(rawValue: savedSystem) {
             numberSystem = system
         }
-        // Sync current pattern to shared defaults for the complication
-        Self.sharedDefaults?.set(currentPattern.rawValue, forKey: Constants.patternKey)
         Self.sharedDefaults?.set(numberSystem.rawValue, forKey: Constants.numberSystemKey)
+        #if canImport(WidgetKit)
+        if previousEffect != currentPattern.rawValue {
+            WidgetCenter.shared.reloadAllTimelines()
+        }
+        #endif
         centerScrollWindow(on: stats.restoreItemNumber())
     }
 
     private static let sharedDefaults = UserDefaults(suiteName: appGroupSuiteName)
 
     private func saveSettings() {
-        UserDefaults.standard.set(currentPattern.rawValue, forKey: Constants.patternKey)
-        Self.sharedDefaults?.set(currentPattern.rawValue, forKey: Constants.patternKey)
+        currentPattern.saveSelection(to: .standard, shared: Self.sharedDefaults)
+        #if canImport(WidgetKit)
+        WidgetCenter.shared.reloadAllTimelines()
+        #endif
     }
 }
 

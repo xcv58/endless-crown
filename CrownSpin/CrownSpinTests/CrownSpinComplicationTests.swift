@@ -136,12 +136,15 @@ final class CrownSpinComplicationTests: XCTestCase {
         XCTAssertEqual(entry.totalHaptics, 999)
     }
 
-    func testSharedDefaultsUsesCorrectPatternKey() {
-        sharedDefaults?.set("wave", forKey: "selectedHapticPattern")
+    func testComplicationReadsLegacyNamesBeforeAppMigration() {
         let provider = CrownSpinProvider()
-        let entry = provider.createEntry()
-        XCTAssertEqual(entry.currentPattern, "Wave")
-        XCTAssertEqual(entry.patternIcon, "water.waves")
+        for oldID in ["wave", "doubleTap", "gallop", "waltz", "staccato"] {
+            sharedDefaults?.set(oldID, forKey: "selectedHapticPattern")
+            let entry = provider.createEntry()
+            XCTAssertEqual(entry.currentPattern, oldID == "wave" ? "Soft" : "Clicks")
+            XCTAssertEqual(entry.patternIcon, oldID == "wave" ? "cloud" : "hand.tap")
+            XCTAssertEqual(sharedDefaults?.string(forKey: "selectedHapticPattern"), oldID)
+        }
     }
 
     func testSharedDefaultsUsesCorrectNumberSystemKey() {

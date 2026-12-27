@@ -28,8 +28,7 @@ VARIANTS = {
     # Same statistics observation and overhead changes as the normal Release app.
     "overhead-only": ["HAPTIC_LEGACY_STATS"],
 }
-PATTERNS = ["clicks", "ping", "soft", "drift", "pulse", "wave", "doubleTap", "gallop",
-            "heartbeat", "staccato", "waltz", "buzz", "heavy", "thud"]
+PATTERNS = ["clicks", "ping", "soft", "drift", "pulse", "heartbeat", "buzz", "heavy", "thud"]
 
 
 def save(session, manifest):

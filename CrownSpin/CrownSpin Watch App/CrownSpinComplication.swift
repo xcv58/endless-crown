@@ -34,8 +34,7 @@ struct CrownSpinProvider: TimelineProvider {
     func createEntry() -> CrownSpinEntry {
         let defaults = Self.sharedDefaults
         let totalHaptics = defaults?.integer(forKey: "stats.totalHaptics") ?? 0
-        let patternRaw = defaults?.string(forKey: "selectedHapticPattern") ?? "clicks"
-        let pattern = HapticPattern(rawValue: patternRaw) ?? .clicks
+        let pattern = HapticPattern.storedPattern(defaults?.string(forKey: HapticPattern.preferenceKey))
         // Only the app can migrate its local offset; keep displaying the mirror until then.
         let currentItemNumber = (defaults?.object(forKey: CrownPositionKeys.saved) as? Int)
             ?? defaults?.integer(forKey: CrownPositionKeys.legacyComplication)
