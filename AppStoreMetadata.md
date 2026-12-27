@@ -19,6 +19,10 @@ Digital Crown Haptics
 
 ## Version Information
 
+### What's New (Version 1.0.2)
+- Find your favorite feel in a simpler Effects grid.
+- Use Back to keep browsing the menu, or choose a setting to go straight back to scrolling.
+
 ### What's New (Version 1.0.1)
 Internal efficiency improvements during Crown scrolling, with the same familiar haptic feedback.
 
@@ -38,53 +42,28 @@ Initial release of Endless Crown, a watch-only haptic fidget experience for Appl
 ## App Store Listing
 
 ### Promotional Text (170 characters max)
-Spin the Digital Crown for quiet haptic feedback, 15 effects, number formats, local stats, ambient mode, and an Apple Watch complication.
+Turn the Digital Crown for the simple pleasure of it. Feel gentle clicks or a firmer thud as you scroll in either direction, with no end to the list.
 
 ### Description (4000 characters max)
-Endless Crown is a watch-only haptic fidget that turns spinning the Apple Watch Digital Crown into quiet tactile feedback.
+Ever scroll through a list on your Apple Watch just because you like the way it feels? Endless Crown is a quiet fidget for exactly that moment.
 
-Open Endless Crown, rotate the Digital Crown, and feel a crisp haptic response as you scroll through an infinite numbered list. The interface stays dark and minimal, making it easy to use for a quick tactile break without pulling out your phone.
+Turn the Digital Crown slowly to feel each click. Spin it faster, pause, or roll it back and forth. The numbers keep going in either direction, and you can pick up where you left off.
 
-Choose from 15 haptic effects:
+Find your favorite feel
 
-- Clicks
-- Soft
-- Heavy
-- Buzz
-- Ping
-- Thud
-- Drift
-- Pulse
-- Heartbeat
-- Double Tap
-- Gallop
-- Waltz
-- Staccato
-- Wave
-- Random
+Start with Clicks, try Soft for a lighter touch, or pick Thud for something firmer. Choose Random to mix things up as you scroll. Tap a number or the effect name to try the next one, or touch and hold to choose from the Effects grid.
 
-Endless Crown also includes local usage statistics, ambient mode, configurable number formats, and a WidgetKit complication that shows your current item and total haptic count.
+Fidget without looking
 
-Highlights:
+Double-tap a number or the effect name to open the menu. Under Mode, choose Standard for a clear view of the numbers, Ambient for a dimmer display, or Haptics Only to keep the screen dark as you scroll. Tap the screen to bring the controls back.
 
-- Built exclusively for Apple Watch
-- Uses the Digital Crown as the main interaction
-- Silent haptic feedback
-- Fast effect switching
-- Decimal, Roman, Binary, Hex, Octal, and Base-26 number formats
-- Local-only preferences and stats
-- No account, ads, analytics, or backend
+Keep your place
 
-How to use:
+Count in decimal, Roman numerals, binary, hex, octal, or Base-26. Add the Endless Crown complication to your watch face to see your current number and total haptic count at a glance.
 
-1. Open Endless Crown on Apple Watch.
-2. Rotate the Digital Crown to scroll and feel haptics.
-3. Tap the number line or effect chip to cycle effects.
-4. Long-press the number line or effect chip to open the Effects picker.
-5. Double-tap the number line or effect chip to open the menu.
-6. Use the menu to change effects, number format, statistics, guide, reset, ambient mode, or menu icon visibility.
+Your settings and stats stay on your Watch. No account, ads, or tracking.
 
-Endless Crown requires Apple Watch with watchOS 10 or later.
+Requires Apple Watch with watchOS 10 or later.
 
 ### Keywords (100 characters max, comma separated)
 fidget,watch,focus,calm,tactile,sensory,clicks,spinner,spin,scroll,counter,relax
@@ -120,7 +99,9 @@ Suggested App Store Connect answers, assuming no analytics, ads, crash reporting
 
 ---
 
-## Screenshots
+## Screenshots from 1.0.1
+
+The archived Effects image uses the original headline and picker. Refresh it before reusing it for 1.0.2.
 
 Prepared annotated Apple Watch screenshots for version 1.0.1, in upload order:
 
@@ -137,7 +118,7 @@ Each PNG is `416 x 496`, RGB, with no alpha channel. This is an accepted Apple W
 
 The first image places the authentic app capture inside official Apple Watch Series 11 hardware artwork to show the Digital Crown. The remaining five images use larger, bezel-free app captures. Captures are complete and proportionate below the explanatory text; original screen content is retained. The existing raw JPEG captures remain in `CrownSpin/AppStoreAssets/Screenshots/`.
 
-Uploaded all six English (U.S.) PNGs to the version 1.0.1 Apple Watch screenshot slot on October 4, 2026, in the order shown above. Save and page reload confirmed persistence. The version is **Prepare for Submission**; no build is selected and App Review submission remains pending. See the [preparation record](docs/releases/1.0.1/app-store-preparation.json).
+Uploaded all six English (U.S.) PNGs to the version 1.0.1 Apple Watch screenshot slot on October 4, 2026, in the order shown above. Save and page reload confirmed persistence. Version 1.0.1 has since been released. See the [preparation record](docs/releases/1.0.1/app-store-preparation.json).
 
 ---
 
