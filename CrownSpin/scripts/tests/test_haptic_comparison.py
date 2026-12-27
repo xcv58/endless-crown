@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+import uuid
 from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location("comparison", Path(__file__).parents[1] / "haptic-comparison.py")
@@ -79,6 +80,103 @@ class HapticComparisonTests(unittest.TestCase):
         r["hapticTimings"][0]["requestsHaptic"] = False
         with self.assertRaises(ValueError):
             comparison.timing_metrics(r)
+
+
+class BlindStudyTests(unittest.TestCase):
+    """Exercise the actual report reader without activating or driving a Watch."""
+
+    def setUp(self):
+        local = tempfile.TemporaryDirectory()
+        self.addCleanup(local.cleanup)
+        self.path = Path(local.name)
+        self.study = {"id": str(uuid.uuid4()).upper(), "originalCrown": True, "fit": "Snug",
+                      "direction": "Up", "fingerprint": "fixture", "pairs": [], "restored": True}
+        for i, pace in enumerate(("slow", "fast", "fast", "slow")):
+            for pair in comparison.BLIND_PAIRS:
+                for order in (pair, pair[::-1]):
+                    entry = {"effects": list(order), "pace": pace, "crown": i < 2,
+                             "captures": [], "answers": ["Different", "B", "Equal", "Unsure"]}
+                    self.study["pairs"].append(entry)
+                    for side, effect in zip("AB", order):
+                        run = str(uuid.uuid4()).upper()
+                        entry["captures"].append(run)
+                        report = fixture()
+                        label = f"Pair {len(self.study['pairs'])} {side}"
+                        report["runID"] = run
+                        report["configuration"].update(pattern=effect, durationSeconds=15, label=label)
+                        report["metadata"].update(studyID=self.study["id"], sourceFingerprint="fixture",
+                            sourceRevision="fixture", inputDriver="manual-crown-blind-v1",
+                            diagnosticPurpose="haptic-timing-only", hardwareModel="Watch", watchOS="fixture",
+                            appBuild="17", displayMode="ambient", numberSystem="decimal", menuHidden="false",
+                            builtSDK="fixture", pace=pace, crownHaptics="on" if i < 2 else "off",
+                            comparisonTrial=label, fit="Snug", direction="Up",
+                            requestType=comparison.REQUESTS[effect], pickerPreviews="0", selectionPreviews="0")
+                        report["samples"][-1].update(elapsedSeconds=15, scrollEvents=5, hapticRequests=5)
+                        report["hapticTimings"].append(dict(report["hapticTimings"][-1],
+                            callbackElapsedSeconds=13.9, requestElapsedSeconds=14))
+                        for event in report["hapticTimings"]:
+                            event["pattern"] = effect
+                        (self.path / (run + ".json")).write_text(json.dumps(report))
+        self.save()
+
+    def save(self):
+        (self.path / "study.json").write_text(json.dumps(self.study))
+
+    def test_masking_even_when_complete_and_explicit_reveal(self):
+        progress = comparison.blind_results(self.path, False)
+        self.assertEqual(progress, "32/32 pairs answered, 64/64 valid captures. Assignments hidden.")
+        self.assertFalse((self.path / "revealed.json").exists())
+        comparison.summarize_blind(argparse.Namespace(session=self.path, reveal=True))
+        result = json.loads((self.path / "revealed.json").read_text())
+        self.assertEqual(result["preferenceByOrder"], {"B": 32})
+        self.assertEqual(len(result["pairs"]), 32)
+        self.assertFalse(result["pairs"][0]["metrics"][0]["motorDeliveryMeasured"])
+        self.assertIn("Clicks / Waltz | fast | off | 0 | 2 | 0", (self.path / "results.md").read_text())
+
+    def test_reveal_blocked_for_missing_answer_and_unconfirmed_restoration(self):
+        self.study["restored"] = False
+        self.save()
+        with self.assertRaises(ValueError):
+            comparison.blind_results(self.path, True)
+        self.study["restored"] = True
+        self.study["pairs"][-1]["answers"].pop()
+        self.save()
+        self.assertIn("31/32", comparison.blind_results(self.path, False))
+        with self.assertRaises(ValueError):
+            comparison.summarize_blind(argparse.Namespace(session=self.path, reveal=True))
+        self.assertFalse((self.path / "results.md").exists())
+        self.assertFalse((self.path / "revealed.json").exists())
+
+    def test_rejects_mismatched_capture_or_preview_without_disclosure(self):
+        file = self.path / (self.study["pairs"][0]["captures"][0] + ".json")
+        original = json.loads(file.read_text())
+        for mutate in [lambda r: r.update(status="interrupted"),
+                       lambda r: r["metadata"].update(pickerPreviews="1"),
+                       lambda r: r["metadata"].update(selectionPreviews="1"),
+                       lambda r: r["metadata"].update(sourceFingerprint="other"),
+                       lambda r: r["metadata"].update(requestType="4"),
+                       lambda r: r["metadata"].update(crownHaptics="off"),
+                       lambda r: r["metadata"].update(hardwareModel="other"),
+                       lambda r: r["configuration"].update(pattern="waltz"),
+                       lambda r: r["hapticTimings"].pop()]:
+            report = copy.deepcopy(original)
+            mutate(report)
+            file.write_text(json.dumps(report))
+            with self.assertRaisesRegex(ValueError, "^Incomplete or invalid study. Check captures, answers and settings restoration.$"):
+                comparison.blind_results(self.path, True)
+        file.unlink()
+        with self.assertRaises(ValueError):
+            comparison.blind_results(self.path, True)
+
+    def test_no_cross_pair_reuse_and_no_unbalanced_study(self):
+        pairs = self.study["pairs"]
+        pairs[0]["captures"][1] = pairs[0]["captures"][0]
+        self.save()
+        with self.assertRaises(ValueError):
+            comparison.blind_results(self.path, True)
+        pairs[2]["effects"].reverse()
+        with self.assertRaises(ValueError):
+            comparison.validate_schedule(self.study)
 
 
 if __name__ == "__main__":

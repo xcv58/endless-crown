@@ -59,6 +59,15 @@ final class EnergyTestController: ObservableObject {
     // Unpublished buffers: collecting a request must not invalidate the view being measured.
     private var hapticTimings: [HapticRequestTiming] = []
     private var pendingScrollCallback: (elapsed: TimeInterval, oldPosition: Int?, newPosition: Int)?
+    #if BLIND_COMPARISON
+    // Separate from the per-scroll recorder. Neither preview path is offered in a masked trial.
+    private var pickerPreviews = 0
+    private var selectionPreviews = 0
+
+    func recordPreview(picker: Bool) {
+        if picker { pickerPreviews += 1 } else { selectionPreviews += 1 }
+    }
+    #endif
     private var runtimeSamples: [EnergyRuntimeSample] = []
     private var runtimeCPUStart: (user: Double, system: Double)?
     private var bodyUpdates = 0
@@ -331,6 +340,11 @@ final class EnergyTestController: ObservableObject {
         if metadata["displayPolicy"] == "UI-testing-neutral-wake-taps" {
             metadata["automationWakeTaps"] = String(automationWakeTaps)
         }
+        #if BLIND_COMPARISON
+        metadata["pickerPreviews"] = String(pickerPreviews)
+        metadata["selectionPreviews"] = String(selectionPreviews)
+        if pickerPreviews + selectionPreviews > 0 { addIssue("Unexpected preview during comparison.") }
+        #endif
         var report = EnergyTestReport(schemaVersion: 1, runID: runID, startedAt: startedAt,
                                       finishedAt: Date(), configuration: configuration,
                                       metadata: metadata, status: reason.rawValue, issues: issues, samples: samples)
@@ -339,7 +353,11 @@ final class EnergyTestController: ObservableObject {
         report.issues = report.validationIssues
         lastReport = report
         do {
+            #if BLIND_COMPARISON
+            let directory = try BlindStudy.directory()
+            #else
             let directory = try Self.reportsDirectory()
+            #endif
             let encoder = JSONEncoder()
             encoder.dateEncodingStrategy = .iso8601
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys]

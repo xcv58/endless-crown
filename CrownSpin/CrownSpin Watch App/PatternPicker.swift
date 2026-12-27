@@ -4,6 +4,9 @@ import WatchKit
 /// Grid picker for selecting haptic patterns
 struct PatternPicker: View {
     @Binding var selectedPattern: HapticPattern
+    #if ENERGY_TESTING && BLIND_COMPARISON
+    var previewRecorder: EnergyTestController?
+    #endif
     @Environment(\.dismiss) private var dismiss
 
     private let columns = [
@@ -29,6 +32,9 @@ struct PatternPicker: View {
                                         isSelected: selectedPattern == pattern
                                     ) {
                                         selectedPattern = pattern
+                                        #if ENERGY_TESTING && BLIND_COMPARISON
+                                        previewRecorder?.recordPreview(picker: true)
+                                        #endif
                                         // Play preview haptic
                                         if pattern == .random {
                                             WKInterfaceDevice.current().play(HapticPattern.nonRandomPatterns.randomElement()?.primaryHaptic ?? .click)
