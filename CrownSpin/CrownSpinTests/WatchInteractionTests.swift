@@ -1,22 +1,40 @@
 import XCTest
 
 final class WatchInteractionTests: XCTestCase {
-    func testMenuSelectionWaitsForDismissalAndRejectsCompetingRoutes() {
+    func testBackKeepsMenuPresentedAndSelectionClosesTheEntireSheet() {
+        let pages: [WatchPresentation.MenuPage] = [.effects, .numbers, .statistics, .guide, .mode]
+        for page in pages {
+            var presentation = WatchPresentation()
+            XCTAssertTrue(presentation.present(.menu))
+            presentation.menuPath.append(page)
+            XCTAssertEqual(presentation.sheet, .menu)
+            XCTAssertFalse(presentation.present(.effects))
+            presentation.menuPath.removeLast()
+            XCTAssertEqual(presentation.sheet, .menu)
+            presentation.menuPath.append(page)
+            presentation.dismissSheet()
+            XCTAssertNil(presentation.sheet)
+            XCTAssertEqual(presentation.menuPath, [page])
+            presentation.sheetDidDismiss()
+            XCTAssertTrue(presentation.menuPath.isEmpty)
+            XCTAssertTrue(presentation.present(.menu))
+        }
+    }
+
+    func testLongPressPickerClosesWithoutOpeningMenu() {
         var presentation = WatchPresentation()
-        XCTAssertTrue(presentation.present(.menu))
-        presentation.selectMenuDestination(.sheet(.effects))
-        XCTAssertNil(presentation.sheet)
-        XCTAssertFalse(presentation.present(.guide))
-        presentation.selectMenuDestination(.sheet(.statistics))
+        XCTAssertTrue(presentation.present(.effects))
+        XCTAssertTrue(presentation.menuPath.isEmpty)
         presentation.dismissSheet()
         presentation.sheetDidDismiss()
-        XCTAssertEqual(presentation.sheet, .effects)
+        XCTAssertNil(presentation.sheet)
+        XCTAssertTrue(presentation.present(.menu))
     }
 
     func testResetConfirmationFollowsMenuDismissal() {
         var presentation = WatchPresentation()
         presentation.present(.menu)
-        presentation.selectMenuDestination(.resetCounter)
+        presentation.requestReset()
         XCTAssertFalse(presentation.isConfirmingReset)
         presentation.sheetDidDismiss()
         XCTAssertTrue(presentation.isConfirmingReset)

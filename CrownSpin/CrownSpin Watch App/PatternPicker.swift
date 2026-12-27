@@ -1,10 +1,9 @@
 import SwiftUI
-import WatchKit
 
 /// Grid picker for selecting haptic patterns
 struct PatternPicker: View {
-    @Binding var selectedPattern: HapticPattern
-    @Environment(\.dismiss) private var dismiss
+    let selectedPattern: HapticPattern
+    let onSelect: (HapticPattern) -> Void
 
     private let columns = [
         GridItem(.flexible()),
@@ -14,33 +13,12 @@ struct PatternPicker: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 10) {
-                    ForEach(HapticPattern.Category.allCases) { category in
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(category.rawValue)
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundColor(.secondary)
-                                .padding(.horizontal, 4)
-
-                            LazyVGrid(columns: columns, spacing: 8) {
-                                ForEach(category.patterns) { pattern in
-                                    PatternCell(
-                                        pattern: pattern,
-                                        isSelected: selectedPattern == pattern
-                                    ) {
-                                        selectedPattern = pattern
-                                        // Play preview haptic
-                                        if pattern == .random {
-                                            WKInterfaceDevice.current().play(HapticPattern.nonRandomPatterns.randomElement()?.primaryHaptic ?? .click)
-                                        } else {
-                                            WKInterfaceDevice.current().play(pattern.primaryHaptic)
-                                        }
-                                        dismiss()
-                                    }
-                                    .id(pattern.id)
-                                }
-                            }
+                LazyVGrid(columns: columns, spacing: 8) {
+                    ForEach(HapticPattern.selectionOrder) { pattern in
+                        PatternCell(pattern: pattern, isSelected: selectedPattern == pattern) {
+                            onSelect(pattern)
                         }
+                        .id(pattern.id)
                     }
                 }
                 .padding(.horizontal, 4)
@@ -80,9 +58,10 @@ struct PatternCell: View {
             )
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
 #Preview {
-    PatternPicker(selectedPattern: .constant(.clicks))
+    PatternPicker(selectedPattern: .clicks) { _ in }
 }

@@ -1,23 +1,25 @@
 /// Owns the main screen's mutually exclusive presentations.
 struct WatchPresentation {
     enum Sheet: Hashable, Identifiable {
-        case menu, effects, numbers, statistics, guide
-        #if ENERGY_TESTING
-        case energyTests
-        #endif
+        case menu, effects
 
         var id: Self { self }
     }
 
-    enum Destination: Equatable {
-        case sheet(Sheet)
-        case resetCounter
+    enum MenuPage: Hashable {
+        case effects, numbers, statistics, guide, mode
+        #if ENERGY_TESTING
+        case energyTests
+        #endif
     }
+
+    // Only the menu owns a navigation stack. The long-press picker is a separate sheet.
+    var menuPath: [MenuPage] = []
 
     private enum Phase {
         case idle
         case sheet(Sheet)
-        case dismissingSheet(next: Destination?)
+        case dismissingSheet(confirmReset: Bool)
         case confirmingReset
     }
 
@@ -40,23 +42,23 @@ struct WatchPresentation {
         return true
     }
 
-    mutating func selectMenuDestination(_ destination: Destination) {
-        guard case .sheet(.menu) = phase else { return }
-        phase = .dismissingSheet(next: destination)
+    mutating func requestReset() {
+        guard case .sheet(.menu) = phase, menuPath.isEmpty else { return }
+        phase = .dismissingSheet(confirmReset: true)
     }
 
     mutating func dismissSheet() {
         guard case .sheet = phase else { return }
-        phase = .dismissingSheet(next: nil)
+        phase = .dismissingSheet(confirmReset: false)
     }
 
     mutating func sheetDidDismiss() {
+        // Leave the selected page visible throughout the sheet's dismissal.
+        menuPath.removeAll()
         switch phase {
-        case let .dismissingSheet(.sheet(sheet)):
-            phase = .sheet(sheet)
-        case .dismissingSheet(.resetCounter):
+        case .dismissingSheet(confirmReset: true):
             phase = .confirmingReset
-        case .dismissingSheet(nil), .sheet:
+        case .dismissingSheet(confirmReset: false), .sheet:
             phase = .idle
         case .idle, .confirmingReset:
             break
