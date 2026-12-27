@@ -43,7 +43,13 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     // Stats
-    #if !ENERGY_TESTING || HAPTIC_LEGACY_STATS
+    #if ENERGY_TESTING && BLIND_COMPARISON
+    let blindTrial: BlindTrial
+    let blindFinished: (EnergyTestReport?, String) -> Void
+    // Exercise the same observed statistics and batching without touching user or widget data.
+    @StateObject private var stats = HapticStats(
+        defaults: UserDefaults(suiteName: "media.jenny.crownspin.blind-study")!, sharedDefaults: nil)
+    #elseif !ENERGY_TESTING || HAPTIC_LEGACY_STATS
     @StateObject private var stats = HapticStats.shared
     #else
     // Diagnostic candidate only: physical comparisons favor the original observation.
@@ -68,10 +74,7 @@ struct ContentView: View {
     }
 
     // MARK: - Body
-    var body: some View {
-        #if ENERGY_TESTING
-        let _ = energyTests.recordBodyUpdate()
-        #endif
+    private var display: some View {
         ZStack {
             Color.black.ignoresSafeArea()
 
@@ -91,6 +94,7 @@ struct ContentView: View {
                                         isAmbientMode: isAmbientMode,
                                         isScrolling: isScrolling
                                     )
+                                    #if !BLIND_COMPARISON
                                     .contentShape(Rectangle())
                                     .onTapGesture(count: 2) { openMenu() }
                                     .onTapGesture(count: 1) {
@@ -101,6 +105,7 @@ struct ContentView: View {
                                         LongPressGesture(minimumDuration: 0.5)
                                             .onEnded { _ in openEffectsPicker() }
                                     )
+                                    #endif
                                 }
                             }
                             .frame(maxWidth: .infinity)
@@ -114,6 +119,10 @@ struct ContentView: View {
                 }
                 .scrollPosition(id: $scrollPosition, anchor: .center)
                 .scrollIndicators(isBlackDisplay ? .hidden : .automatic)
+                #if ENERGY_TESTING && BLIND_COMPARISON
+                .scrollDisabled(energyTests.automationStatus != "running")
+                .accessibilityLabel("Numbers")
+                #else
                 .contentShape(Rectangle())
                 .simultaneousGesture(
                     TapGesture().onEnded { revealHapticsOnlyControls() },
@@ -125,6 +134,7 @@ struct ContentView: View {
                         Button("Show controls") { revealHapticsOnlyControls() }
                     }
                 }
+                #endif
                 .scrollTargetBehavior(.viewAligned)
                 .onChange(of: scrollPosition) { oldValue, newValue in
                     handleScrollChange(from: oldValue, to: newValue)
@@ -136,6 +146,17 @@ struct ContentView: View {
                 }
             }
 
+            #if ENERGY_TESTING && BLIND_COMPARISON
+            VStack {
+                Text(energyTests.automationStatus == "running" ? blindTrial.cue : "Get ready")
+                    .font(.headline)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(.black, in: Capsule())
+                Spacer()
+            }
+            .allowsHitTesting(false)
+            #else
             if !isBlackDisplay {
                 VStack {
                     HStack {
@@ -216,8 +237,9 @@ struct ContentView: View {
                 .allowsHitTesting(false)
             }
             #endif
+            #endif
 
-            #if ENERGY_TESTING
+            #if ENERGY_TESTING && !BLIND_COMPARISON
             if energyAutomation?.usesNeutralWake == true {
                 // A centered target also works when the Watch's interface is rotated.
                 // Keep this above the normal row gestures and leave the numbers visible.
@@ -234,15 +256,29 @@ struct ContentView: View {
             #endif
         }
         .persistentSystemOverlays(isBlackDisplay ? .hidden : .automatic)
+    }
+
+    var body: some View {
+        #if ENERGY_TESTING
+        let _ = energyTests.recordBodyUpdate()
+        #endif
+        display
         .sheet(item: presentedSheet, onDismiss: { presentation.sheetDidDismiss() }) { sheet in
             switch sheet {
             case .menu:
                 menu
             case .effects:
+                #if ENERGY_TESTING && BLIND_COMPARISON
+                PatternPicker(selectedPattern: $currentPattern, previewRecorder: energyTests)
+                    .onChange(of: currentPattern) { _, newPattern in
+                        onPatternChanged(to: newPattern)
+                    }
+                #else
                 PatternPicker(selectedPattern: $currentPattern)
                     .onChange(of: currentPattern) { _, newPattern in
                         onPatternChanged(to: newPattern)
                     }
+                #endif
             case .statistics:
                 StatsView(stats: stats)
             case .guide:
@@ -279,15 +315,20 @@ struct ContentView: View {
             }
         }
         .onAppear {
+            #if !BLIND_COMPARISON
             loadSettings()
             revealMenuButton()
             showFirstRunGuideHint()
+            #endif
             stats.startSession()
         }
         .task {
             try? await Task.sleep(for: .milliseconds(500))
             guard !Task.isCancelled else { return }
             scrollState.initialPositionDidSettle()
+            #if ENERGY_TESTING && BLIND_COMPARISON
+            startEnergyTest(blindTrial.configuration)
+            #endif
         }
         .onDisappear {
             scrollState.leftScreen()
@@ -307,17 +348,29 @@ struct ContentView: View {
         #if ENERGY_TESTING
         .onAppear {
             updateEnergyTestVisibility()
+            #if !BLIND_COMPARISON
             energyTests.scheduleLaunchDiagnostic()
             if let request = energyAutomation, !didStartEnergyAutomation {
                 didStartEnergyAutomation = true
                 startEnergyTest(request.configuration, automation: request)
             }
+            #endif
         }
+        #if BLIND_COMPARISON
+        .onChange(of: energyTests.automationStatus) { _, status in
+            if status == "completed" {
+                blindFinished(energyTests.lastReport, "")
+            } else if status.hasPrefix("failed") {
+                blindFinished(nil, energyTests.lastReport == nil ? energyTests.message :
+                              "Capture failed. Keep the Watch awake and turn continuously.")
+            }
+        }
+        #endif
         .onChange(of: energyScenePhase) { _, _ in updateEnergyTestVisibility() }
         .onChange(of: energyLuminanceReduced) { _, _ in updateEnergyTestVisibility() }
         .onChange(of: numberSystem) { _, _ in energyTests.unexpectedInput() }
         .onChange(of: displayModeState.mode) { _, _ in energyTests.unexpectedInput() }
-        .onChange(of: presentation.sheet) { _, sheet in
+        .onChange(of: presentation.sheet) { (_: WatchPresentation.Sheet?, sheet: WatchPresentation.Sheet?) in
             if sheet == .menu || sheet == .effects { energyTests.unexpectedInput() }
         }
         #endif
@@ -344,12 +397,20 @@ struct ContentView: View {
                 "menuHidden": String(isMenuButtonHidden)
             ]
             if let automation { context.merge(automation.metadata) { _, new in new } }
+            #if BLIND_COMPARISON
+            context.merge(blindTrial.metadata) { _, new in new }
+            context["requestType"] = String(pattern.primaryHaptic.rawValue)
+            if let second = HapticPattern(rawValue: blindTrial.secondPattern) {
+                context["secondRequestType"] = String(second.primaryHaptic.rawValue)
+            }
+            #else
             if let comparison = hapticComparison, configuration.captureHapticTiming == true {
                 context["inputDriver"] = "manual-crown-haptic-timing-v1"
                 context["diagnosticPurpose"] = "haptic-timing-only"
                 context["comparisonTrial"] = comparison.trialLabel
                 context["displayPolicy"] = "user-keeps-watch-active-by-crown-input"
             }
+            #endif
             return context
         } applyEffect: {
             let previous = effectSelection.wrappedValue
@@ -616,6 +677,9 @@ struct ContentView: View {
     }
 
     private func onPatternChanged(to pattern: HapticPattern) {
+        #if ENERGY_TESTING && BLIND_COMPARISON
+        energyTests.recordPreview(picker: false)
+        #endif
         #if ENERGY_TESTING
         energyTests.unexpectedInput()
         #endif
@@ -642,6 +706,12 @@ struct ContentView: View {
         #endif
         stats.recordHaptic()
 
+        #if ENERGY_TESTING && BLIND_COMPARISON
+        // Do not change the selection, trigger a preview or interrupt scrolling at the boundary.
+        if let type = energyTests.recordBlindScroll() {
+            WKInterfaceDevice.current().play(type)
+        }
+        #else
         if currentPattern == .random {
             randomChangeCounter += 1
             if randomChangeCounter >= randomChangeThreshold {
@@ -659,6 +729,7 @@ struct ContentView: View {
             #endif
             WKInterfaceDevice.current().play(currentPattern.primaryHaptic)
         }
+        #endif
     }
 
     private func selectDisplayMode(_ mode: DisplayMode) {
@@ -975,6 +1046,8 @@ struct ItemRow: View {
     }
 }
 
+#if !BLIND_COMPARISON
 #Preview {
     ContentView()
 }
+#endif

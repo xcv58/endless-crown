@@ -1,5 +1,73 @@
 # Fast Crown haptic comparison
 
+## Blind effect study (#17)
+
+Use the dedicated diagnostic for a hands-on comparison of existing effects. The older two-build protocol below compares implementations with a fixed effect. Keep both kinds of session local. Never archive or submit a diagnostic to the store.
+
+### Participant script
+
+1. Check the current [Crown Haptics setting](https://support.apple.com/en-ca/108368) on the Watch. Leave it as it is. Wear the Watch unlocked, off the charger, with at least 20% charge. Keep the fit, wrist, direction and other settings constant.
+2. Open Endless Crown. A new study asks for the actual Crown Haptics setting, band fit and direction. An existing study resumes automatically. Check the displayed setting before confirming each block. The app records your confirmation and cannot change the system setting.
+3. Tap **Confirm On & start**, **Confirm Off & start** or **Start** as shown. Wait for **Spin slow** or **Spin fast**. Turn continuously in the chosen direction for eight seconds until the question appears. Use an easy steady turn for slow and your usual quick spin for fast. There is no signal at the midpoint.
+4. Choose **Same**, **Different** or **Unsure**. Your answer is saved automatically. Take breaks between pairs. Retry the same pair if a spin is interrupted or incomplete.
+5. Follow the block prompts. When asked, switch Crown Haptics in Settings → Sounds & Haptics and return to the app. At the end restore the original setting and tap **Restored**. If you stop early, restore the setting before leaving and check it again when resuming.
+
+A fresh study takes 4 minutes 16 seconds of spinning for 32 pairs. A study resumed after eight previous pairs needs 3 minutes 12 seconds for the remaining 24. Allow additional time for prompts, answers and breaks. The Watch never shows the effect assignments.
+
+### Local operator commands
+
+Use the physical Watch UDID from `xcrun devicectl list devices`. The signed build uses the usual bundle ID and replaces the local developer installation. Have a regular signed Release build available to reinstall after collection. The blind build starts in the study even when reopened from the Watch. It uses a separate preferences suite for diagnostic counts, with no shared statistics or saved selection writes.
+
+```sh
+python3 CrownSpin/scripts/energy-tests.py verify
+python3 CrownSpin/scripts/haptic-comparison.py blind-build --device "$WATCH_UDID" --install
+
+# After setup, during a break or after completion. Each fetch prints a fresh SESSION path.
+python3 CrownSpin/scripts/haptic-comparison.py blind-collect --device "$WATCH_UDID"
+python3 CrownSpin/scripts/haptic-comparison.py blind-summary --session "$SESSION"
+
+# Only after all 32 pairs have answers, all required spins are valid and restoration is confirmed.
+python3 CrownSpin/scripts/haptic-comparison.py blind-summary --session "$SESSION" --reveal
+
+# After saving the results, reinstall the previously verified ordinary build.
+xcrun devicectl device install app --device "$WATCH_UDID" "$NORMAL_APP"
+xcrun devicectl device process launch --device "$WATCH_UDID" --activate media.jenny.crownspin.watchapp
+```
+
+When upgrading the original two-spin diagnostic, collect a backup first and install in place between completed pairs. Keep the original app data. The Watch writes `continuous.json` alongside the untouched `study.json` and original captures. The new file retains the original order, settings, answers, capture IDs and original build fingerprint. Partial pairs block migration. Reopening resumes from the new file. Each legacy pair has two 15-second captures and four answers. Each new pair has one eight-second capture and one answer. A study upgraded after eight pairs has 40 total captures.
+
+Use the same Watch throughout and keep the build fixed within each protocol. The host checks the build identities separately and verifies the migrated data against the original. Keep the raw `Documents/BlindCrown` directory and exports under ignored `energy-test-results/` private. The local JSON contains assignments, so do not inspect it with the wearer. Only accepted run IDs enter the study. Missing or unbalanced pairs, invalid answers, bad captures and mismatched metadata block reveal. The reveal writes `results.md` and `revealed.json` locally.
+
+### Design and interpretation
+
+Each block shuffles both orders of each comparison, including two identical controls. The starting setting uses slow then fast pace. The alternate setting uses fast then slow. Only one variable changes between blocks. A single participant and two observations per cell limit conclusions. Check for a tendency to prefer B, compare reports of differences with the identical control, and compare the actual scroll rates before attributing a difference to a pattern. Setting order, practice and fatigue remain possible confounders.
+
+The clock starts on the first accepted scroll change. The app uses A for callback times below four seconds and B from four seconds up to eight seconds, including when the two assignments are identical. There is no midpoint timer, extra request, rest, preview, selection change or visual transition. A spin requires at least three accepted events in each half, no gap longer than 1.5 seconds, and input through at least 6.5 seconds. Every accepted update must have a request. An interrupted or invalid capture is excluded and the pair is retried.
+
+Keep separate and continuous results distinct. Only the earlier format has preference, density and gap answers. Its timing metrics omit the first two seconds of each capture. For continuous spins each half includes all its own requests, excluding the interval across the switch. Position jumps cannot prove a missed Crown detent. Request timestamps cannot establish motor output.
+
+### Physical baseline for #17
+
+One wearer completed all 32 pairs on an Apple Watch Ultra 2 running watchOS 27.4, app 1.0.2 (17), Ambient display, snug fit and upward turns. Settings and pace labels came from the wearer. All 40 captures passed validation. Each of 7,943 accepted scroll changes had one recorded request, with zero picker or selection-change previews. The wearer confirmed restoration of the original Crown Haptics setting and the normal app was reinstalled. Only aggregate results are included here.
+
+Each cell gives **Same / Different / Unsure** counts. Each comparison ran twice per condition with reversed order, including identical controls.
+
+| Comparison | Separate, slow on | Continuous, fast on | Continuous, fast off | Continuous, slow off |
+|---|---:|---:|---:|---:|
+| Clicks / Clicks | 0 / 2 / 0 | 2 / 0 / 0 | 1 / 0 / 1 | 2 / 0 / 0 |
+| Clicks / Waltz | 0 / 2 / 0 | 2 / 0 / 0 | 1 / 0 / 1 | 2 / 0 / 0 |
+| Soft / Wave | 2 / 0 / 0 | 2 / 0 / 0 | 2 / 0 / 0 | 2 / 0 / 0 |
+| Clicks / Thud | 0 / 2 / 0 | 0 / 2 / 0 | 0 / 2 / 0 | 0 / 2 / 0 |
+| Median accepted updates per second, by capture | 13.9 | 23.0 | 26.5 | 22.6 |
+
+**Separate spins, pairs 1–8.** B had more requests in seven pairs. The wearer preferred A once, B once and neither six times. Both preferences were for Clicks over Thud. Thud felt denser in both orders. Both identical controls were rated Different, so the two Different responses for Clicks / Waltz are inconclusive.
+
+**Continuous spins, pairs 9–32.** The protocol changed after the wearer found separate 15-second spins too time-consuming. The wearer detected Clicks / Thud in all six comparisons, three per order. Across 18 matching-type pairs there were 16 Same, two Unsure and zero Different responses. Clicks / Waltz tracked the identical control exactly. Soft / Wave always felt the same. These responses measure perceived change, not the ability to identify an effect by name.
+
+**Limits.** There was no continuous slow-on block or separate fast block. Requested slow and fast turns produced overlapping rates. The protocol change, practice and setting order prevent isolating individual causes. One wearer and two observations per cell cannot establish equivalence or a population effect. No motor output or energy savings were measured. All scheduled hardware trials are complete. Keep playback experiments in #18.
+
+## Earlier fixed-effect implementation comparison
+
 New preparations now default to `before,overhead-only`. `before` retains original statistics observation, both original timer-allocation paths, and immediate per-event preference updates through diagnostic flags. `overhead-only` matches the normal Release candidate: original observation and haptic triggering, reused scrolling/menu timers, and batched preferences. `after` and `stats-only` retain narrowed observation for investigation only. Existing frozen sessions and their recorded mappings are unchanged; their results do not validate the newly added menu/persistence changes.
 
 This diagnostic comparison investigates a reported reduction in felt haptics after the first optimization pass. The effect for the initial pair is **Clicks**, as requested. It compares the original statistics observation/timer behavior with both optimizations, using the same recorder and a physical Apple Watch Ultra 2. It is separate from the battery baseline.

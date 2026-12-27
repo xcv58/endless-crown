@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B11700010000000000000001 /* BlindStudy.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11700020000000000000001 /* BlindStudy.swift */; };
+		B11700010000000000000002 /* BlindComparisonView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11700020000000000000002 /* BlindComparisonView.swift */; };
 		EAE100010000000000000001 /* EnergyTestReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAE100020000000000000001 /* EnergyTestReport.swift */; };
 		EAE100010000000000000002 /* EnergyTestController.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAE100020000000000000002 /* EnergyTestController.swift */; };
 		EAE100010000000000000003 /* EnergyTestReport.swift in Test Sources */ = {isa = PBXBuildFile; fileRef = EAE100020000000000000001 /* EnergyTestReport.swift */; };
@@ -90,6 +92,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		B11700020000000000000001 /* BlindStudy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlindStudy.swift; sourceTree = "<group>"; };
+		B11700020000000000000002 /* BlindComparisonView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlindComparisonView.swift; sourceTree = "<group>"; };
 		BEEF00040000000000000002 /* CrownSpin-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "CrownSpin-Info.plist"; sourceTree = "<group>"; };
 		EAE100020000000000000001 /* EnergyTestReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnergyTestReport.swift; sourceTree = "<group>"; };
 		EAE100020000000000000002 /* EnergyTestController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnergyTestController.swift; sourceTree = "<group>"; };
@@ -183,6 +187,8 @@
 			children = (
 				EAE100020000000000000001 /* EnergyTestReport.swift */,
 				EAE100020000000000000002 /* EnergyTestController.swift */,
+				B11700020000000000000001 /* BlindStudy.swift */,
+				B11700020000000000000002 /* BlindComparisonView.swift */,
 				AABB00020000000000000020 /* CrownSpin Watch App.entitlements */,
 				DFF9BB3C2F3588300041DFEE /* CrownSpinComplication.swift */,
 				DFF9BB3D2F3588300041DFEE /* HapticStats.swift */,
@@ -411,6 +417,8 @@
 				F15A00010000000000000001 /* WatchPresentation.swift in Sources */,
 				EAE100010000000000000001 /* EnergyTestReport.swift in Sources */,
 				EAE100010000000000000002 /* EnergyTestController.swift in Sources */,
+				B11700010000000000000001 /* BlindStudy.swift in Sources */,
+				B11700010000000000000002 /* BlindComparisonView.swift in Sources */,
 				C01234560000000000000001 /* CrownSpinApp.swift in Sources */,
 				C01234560000000000000002 /* ContentView.swift in Sources */,
 				DFF9BB402F3588300041DFEE /* PatternPicker.swift in Sources */,

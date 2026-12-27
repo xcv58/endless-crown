@@ -68,17 +68,22 @@ def source_fingerprint():
     return digest.hexdigest()
 
 
-def build(args):
+def build(args, *, blind=False):
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     destination = f"id={args.device}" if args.device else "generic/platform=watchOS"
     automation = getattr(args, "automation", False)
     variant = getattr(args, "variant", None)
+    flags = compilation_flags(variant)
+    if blind:
+        flags.append("BLIND_COMPARISON")
+    fingerprint = (hashlib.sha256((source_fingerprint() + "\0" + " ".join(flags)).encode()).hexdigest()
+                   if blind else build_fingerprint(variant))
     command = ["xcodebuild", "-project", str(PROJECT), "-scheme", "CrownSpin Energy" if automation else "CrownSpin Watch App",
                "-configuration", "Release", "-destination", destination,
                "-derivedDataPath", str(args.output.resolve()),
-               "SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) " + " ".join(compilation_flags(variant)),
+               "SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) " + " ".join(flags),
                f"ENERGY_SOURCE_REVISION={revision}",
-               f"ENERGY_SOURCE_FINGERPRINT={build_fingerprint(variant)}"]
+               f"ENERGY_SOURCE_FINGERPRINT={fingerprint}"]
     if not args.device or args.unsigned:
         command.append("CODE_SIGNING_ALLOWED=NO")
     if args.allow_provisioning_updates:
@@ -91,6 +96,8 @@ def build(args):
     print(f"App: {retained / 'Build/Products/Release-watchos/CrownSpin Watch App.app'}")
     if not args.device or args.unsigned:
         print("Compile-only unsigned app. Build for your Watch with --device before installing.")
+    if blind:
+        return retained
 
 
 def fetch(args):
@@ -112,9 +119,9 @@ def verify(args):
         (temporary / "Package.swift").write_text('''// swift-tools-version: 5.9
 import PackageDescription
 let package = Package(name: "EnergyTestModel", platforms: [.macOS(.v14)], targets: [
-    .target(name: "EnergyTestModel", swiftSettings: [.define("ENERGY_TESTING")]),
+    .target(name: "EnergyTestModel", swiftSettings: [.define("ENERGY_TESTING"), .define("BLIND_COMPARISON")]),
     .testTarget(name: "EnergyTestModelTests", dependencies: ["EnergyTestModel"],
-                swiftSettings: [.define("ENERGY_TESTING")])
+                swiftSettings: [.define("ENERGY_TESTING"), .define("BLIND_COMPARISON")])
 ])
 ''')
         (sources / "EnergyTestReport.swift").write_text(
@@ -122,8 +129,12 @@ let package = Package(name: "EnergyTestModel", platforms: [.macOS(.v14)], target
         (tests / "EnergyTestReportTests.swift").write_text(
             "@testable import EnergyTestModel\n" +
             (ROOT / "CrownSpin/CrownSpinTests/EnergyTestReportTests.swift").read_text())
-        for filename in ("WatchPresentation.swift", "CrownScrollState.swift", "CrownPositionKeys.swift"):
+        for filename in ("WatchPresentation.swift", "CrownScrollState.swift", "CrownPositionKeys.swift",
+                         "BlindStudy.swift"):
             (sources / filename).write_text((ROOT / "CrownSpin/CrownSpin Watch App" / filename).read_text())
+        (tests / "BlindStudyTests.swift").write_text(
+            "@testable import EnergyTestModel\n" +
+            (ROOT / "CrownSpin/scripts/tests/BlindStudyTests.swift").read_text())
         (tests / "WatchInteractionTests.swift").write_text(
             "@testable import EnergyTestModel\n" +
             (ROOT / "CrownSpin/CrownSpinTests/WatchInteractionTests.swift").read_text())
@@ -160,7 +171,13 @@ let package = Package(name: "EnergyTestModel", platforms: [.macOS(.v14)], target
         (tests / "ScrollOverheadTimerTests.swift").write_text(
             "@testable import EnergyTestModel\n" +
             (ROOT / "CrownSpin/scripts/tests/ScrollOverheadTimerTests.swift").read_text())
-        subprocess.run(["xcrun", "swift", "test", "--package-path", str(temporary)], check=True)
+        # Cross-check Swift's actual Codable format against the Python reader using synthetic captures.
+        fixture = temporary / "blind-fixture"
+        fixture.mkdir()
+        subprocess.run(["xcrun", "swift", "test", "--package-path", str(temporary)], check=True,
+                       env=dict(os.environ, CROWN_TEST_FIXTURE=str(fixture)))
+        subprocess.run([sys.executable, str(ROOT / "CrownSpin/scripts/haptic-comparison.py"),
+                        "blind-summary", "--session", str(fixture), "--reveal"], check=True)
     subprocess.run([sys.executable, "-m", "unittest", "discover", "-s",
                     str(ROOT / "CrownSpin/scripts/tests"), "-p", "test_*.py", "-v"], check=True)
 
@@ -169,7 +186,7 @@ def number(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
-def validate(report):
+def validate(report, *, continuous_pair=False):
     """Do not trust an unflagged report as proof of a completed physical battery run."""
     issues = list(report.get("issues", []))
     config, metadata = report.get("configuration", {}), report.get("metadata", {})
@@ -182,7 +199,12 @@ def validate(report):
     if report.get("status") != "completed":
         issues.append("Run did not complete.")
     duration, rate = config.get("durationSeconds"), config.get("stepsPerSecond")
-    if not number(duration) or not 15 <= duration <= 3600:
+    if continuous_pair:
+        if (duration != 8 or config.get("scenario") != "manual" or not config.get("secondPattern")
+                or config.get("captureHapticTiming") is not True or config.get("captureRuntimeProfile")
+                or metadata.get("inputDriver") != "manual-crown-blind-v2"):
+            issues.append("Invalid continuous comparison.")
+    elif not number(duration) or not 15 <= duration <= 3600:
         issues.append("Invalid duration.")
     if not number(rate) or not 1 <= rate <= 10:
         issues.append("Invalid replay rate.")

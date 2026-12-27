@@ -59,6 +59,15 @@ final class EnergyTestController: ObservableObject {
     // Unpublished buffers: collecting a request must not invalidate the view being measured.
     private var hapticTimings: [HapticRequestTiming] = []
     private var pendingScrollCallback: (elapsed: TimeInterval, oldPosition: Int?, newPosition: Int)?
+    #if BLIND_COMPARISON
+    // Separate from the per-scroll recorder. Neither preview path is offered in a masked trial.
+    private var pickerPreviews = 0
+    private var selectionPreviews = 0
+
+    func recordPreview(picker: Bool) {
+        if picker { pickerPreviews += 1 } else { selectionPreviews += 1 }
+    }
+    #endif
     private var runtimeSamples: [EnergyRuntimeSample] = []
     private var runtimeCPUStart: (user: Double, system: Double)?
     private var bodyUpdates = 0
@@ -258,14 +267,38 @@ final class EnergyTestController: ObservableObject {
 
     func recordScrollCallback(from oldPosition: Int?, to newPosition: Int) {
         guard isRunning, configuration.captureHapticTiming == true else { return }
+        #if BLIND_COMPARISON
+        if scrollEvents == 0 && configuration.secondPattern != nil {
+            // The initial timer bounds waiting for input. Anchor both halves to the first accepted
+            // change so the wearer's reaction time does not shorten A. No timer fires at midpoint.
+            startedAt = Date()
+            startUptime = ProcessInfo.processInfo.systemUptime
+            finishTimer?.fireDate = startedAt.addingTimeInterval(configuration.durationSeconds)
+            samples.removeAll(keepingCapacity: true)
+            captureSample()
+            pendingScrollCallback = (0, oldPosition, newPosition)
+            return
+        }
+        #endif
         pendingScrollCallback = (elapsed, oldPosition, newPosition)
     }
+
+    #if BLIND_COMPARISON
+    func recordBlindScroll() -> WKHapticType? {
+        guard isRunning, let callback = pendingScrollCallback,
+              let name = configuration.expectedPattern(at: callback.elapsed),
+              let pattern = HapticPattern(rawValue: name), recordScroll(pattern: name) else { return nil }
+        return pattern.primaryHaptic
+    }
+    #endif
 
     /// Called immediately before the existing motor request; no live UI update or file write.
     func recordScroll(pattern: String) -> Bool {
         guard isRunning else { return true }
         scrollEvents += 1
-        if pattern != configuration.pattern { addIssue("Effect changed during the run.") }
+        if pattern != configuration.expectedPattern(at: pendingScrollCallback?.elapsed ?? 0) {
+            addIssue("Effect changed during the run.")
+        }
         let play = configuration.scenario != .replayWithoutHaptics && configuration.scenario != .crownWithoutHaptics
         if play { hapticRequests += 1 }
         if configuration.captureHapticTiming == true {
@@ -331,6 +364,11 @@ final class EnergyTestController: ObservableObject {
         if metadata["displayPolicy"] == "UI-testing-neutral-wake-taps" {
             metadata["automationWakeTaps"] = String(automationWakeTaps)
         }
+        #if BLIND_COMPARISON
+        metadata["pickerPreviews"] = String(pickerPreviews)
+        metadata["selectionPreviews"] = String(selectionPreviews)
+        if pickerPreviews + selectionPreviews > 0 { addIssue("Unexpected preview during comparison.") }
+        #endif
         var report = EnergyTestReport(schemaVersion: 1, runID: runID, startedAt: startedAt,
                                       finishedAt: Date(), configuration: configuration,
                                       metadata: metadata, status: reason.rawValue, issues: issues, samples: samples)
@@ -339,7 +377,11 @@ final class EnergyTestController: ObservableObject {
         report.issues = report.validationIssues
         lastReport = report
         do {
+            #if BLIND_COMPARISON
+            let directory = try BlindStudy.directory()
+            #else
             let directory = try Self.reportsDirectory()
+            #endif
             let encoder = JSONEncoder()
             encoder.dateEncodingStrategy = .iso8601
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
