@@ -213,6 +213,10 @@ test('the guide section links to both Jenny Media pairs and the two Chinese coll
   ];
   assert.deepEqual([...section.matchAll(/href="([^"]+)"/g)].map(match => match[1]),
     paths.map(path => 'https://jenny.media/' + path));
+  assert.match(section, /Plan your Watch setup/);
+  assert.match(section, /compare two effects on your Watch/);
+  assert.match(section, /same speed for ten seconds per effect/);
+  assert.doesNotMatch(section, /haptic finder/i);
   assert.match(section, /hreflang="zh-Hans"/);
   assert.match(section, /hreflang="zh-Hant"/);
   for (const destination of ['guides', 'demo-video', 'questions']) {
