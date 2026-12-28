@@ -226,3 +226,13 @@ test('the guide section links to both Jenny Media pairs and the two Chinese coll
   assert.match(home, /Haptics Only[\s\S]*tap the screen once[\s\S]*Standard[\s\S]*Ambient/);
   assert.match(home, /My Watch → Apps/);
 });
+
+test('the settings FAQ offers an on-Watch comparison while missing taps lead to diagnostics', () => {
+  const html = readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
+  const faq = html.split('id="questions"')[1];
+  const answer = question => faq.split(question + '</summary>')[1].split('</details>')[0];
+  const settings = answer('How do I change effects and settings?');
+  assert.ok(settings.includes('href="https://jenny.media/en/apps/tools/apple-watch-fidget-finder/"'));
+  assert.match(settings, /compare on your Watch/);
+  assert.ok(answer('Why can’t I feel the Digital Crown?').includes('href="https://jenny.media/en/apps/tools/apple-watch-haptics-check/"'));
+});
